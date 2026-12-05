@@ -26,13 +26,13 @@ export function EmailOtpForm({ mode = "login" }: { mode?: "login" | "register" }
     const params = new URLSearchParams(window.location.search);
     const referral = params.get("ref")?.trim().toUpperCase() || "";
     const requestedDestination = params.get("next");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize redirect and referral context from the auth URL.
+    /* eslint-disable react-hooks/set-state-in-effect -- initialize redirect and referral context from the auth URL. */
     if (referral) setReferralCode(referral);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize the optional post-auth destination from the URL.
     if (requestedDestination) {
       setDestination(getSafeRedirectPath(requestedDestination));
       setHasNext(true);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then(response => {

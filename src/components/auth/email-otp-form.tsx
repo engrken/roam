@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
 import { getSafeRedirectPath } from "@/lib/auth-redirect";
 
@@ -10,7 +10,6 @@ const RESEND_COOLDOWN_SECONDS = 30;
 
 export function EmailOtpForm({ mode = "login" }: { mode?: "login" | "register" }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -18,21 +17,29 @@ export function EmailOtpForm({ mode = "login" }: { mode?: "login" | "register" }
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [referralCode, setReferralCode] = useState("");
+  const [destination, setDestination] = useState("/workspace");
+  const [hasNext, setHasNext] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const registering = mode === "register";
-  const destination = getSafeRedirectPath(searchParams.get("next"));
 
   useEffect(() => {
-    const referral = searchParams.get("ref")?.trim().toUpperCase() || "";
+    const params = new URLSearchParams(window.location.search);
+    const referral = params.get("ref")?.trim().toUpperCase() || "";
+    const requestedDestination = params.get("next");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize redirect and referral context from the auth URL.
     if (referral) setReferralCode(referral);
+    if (requestedDestination) {
+      setDestination(getSafeRedirectPath(requestedDestination));
+      setHasNext(true);
+    }
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then(response => {
-        if (active && response.ok) router.replace(destination);
+        if (active && response.ok) router.replace(requestedDestination ? getSafeRedirectPath(requestedDestination) : "/workspace");
       })
       .catch(() => undefined);
     return () => { active = false; };
-  }, [destination, router, searchParams]);
+  }, [router]);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -52,7 +59,6 @@ export function EmailOtpForm({ mode = "login" }: { mode?: "login" | "register" }
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Unable to send a verification code. Please try again.");
-    return data;
   }
 
   async function submit(event: FormEvent) {
@@ -124,7 +130,7 @@ export function EmailOtpForm({ mode = "login" }: { mode?: "login" | "register" }
         <button className="roam-auth-back" type="button" onClick={() => { setStep("email"); setCode(""); setMessage(""); setError(""); setResendIn(0); }}><ArrowLeft size={14}/> Use a different email</button>
         <button className="roam-auth-back" type="button" onClick={() => void resendCode()} disabled={busy || resendIn > 0}>{resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}</button>
       </div>}
-      <div className="roam-auth-switch">{registering ? "Already have an account?" : "New to ROAM?"} <Link href={(registering ? "/login" : "/register") + (searchParams.get("next") ? "?next=" + encodeURIComponent(destination) : "")}>{registering ? "Sign in" : "Create a free account"}</Link></div>
+      <div className="roam-auth-switch">{registering ? "Already have an account?" : "New to ROAM?"} <Link href={(registering ? "/login" : "/register") + (hasNext ? "?next=" + encodeURIComponent(destination) : "")}>{registering ? "Sign in" : "Create a free account"}</Link></div>
       <Link href="/" className="roam-auth-home">Back to ROAM home</Link>
     </section>
   </main>;

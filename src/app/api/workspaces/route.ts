@@ -35,9 +35,9 @@ export async function POST(request: NextRequest) {
     const workspace = await prisma.$transaction(async (tx) => {
       const plans = [
         { tier: "FREE" as const, name: "Free", monthlyPrice: 0, maxVehicles: 1, maxBranches: 1, maxStaff: 1 },
-        { tier: "STARTER" as const, name: "Starter", monthlyPrice: 99, maxVehicles: 3, maxBranches: 1, maxStaff: 2 },
-        { tier: "PRO" as const, name: "Pro", monthlyPrice: 499, maxVehicles: 20, maxBranches: 3, maxStaff: 5 },
-        { tier: "BUSINESS" as const, name: "Business", monthlyPrice: 999, maxVehicles: 50, maxBranches: 5, maxStaff: 10 },
+        { tier: "STARTER" as const, name: "Starter", monthlyPrice: 99, maxVehicles: 2, maxBranches: 1, maxStaff: 1 },
+        { tier: "PRO" as const, name: "Pro", monthlyPrice: 499, maxVehicles: 5, maxBranches: 2, maxStaff: 1 },
+        { tier: "BUSINESS" as const, name: "Business", monthlyPrice: 999, maxVehicles: 15, maxBranches: 3, maxStaff: 8 },
         { tier: "ENTERPRISE" as const, name: "Enterprise", monthlyPrice: 0, maxVehicles: null, maxBranches: null, maxStaff: null },
       ];
       const seededPlans = await Promise.all(plans.map((plan) => tx.plan.upsert({

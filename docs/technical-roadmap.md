@@ -41,14 +41,16 @@ Free users may manage their included Main Branch. Additional branches, Pro repor
 
 ### Paid catalog
 
-The initial pricing baseline is Starter ₱99/month, Pro ₱499/month, Business ₱999/month, and Enterprise custom. The live Plan catalog is authoritative. Live capacity values observed during the implementation audit were:
+The initial pricing baseline in the repository is Starter ₱99/month, Pro ₱499/month, Business ₱999/month, and Enterprise custom. The live Plan catalog is authoritative; production values must be checked from the deployed database before pricing or capacity is represented as confirmed.
+
+Repository fallback capacities used only when a paid Plan row is missing:
 
 | Plan | Vehicles | Branches | Staff/member allowance |
 |---|---:|---:|---:|
 | FREE | 1 | 1 | 1 |
-| STARTER | 3 | 1 | 2 |
-| PRO | 20 | 3 | 5 |
-| BUSINESS | 50 | 5 | 10 |
+| STARTER | 2 | 1 | 1 |
+| PRO | 5 | 2 | 1 |
+| BUSINESS | 15 | 3 | 8 |
 | ENTERPRISE | Custom | Custom | Custom |
 
 Existing administrator-configured paid-plan prices and capacities must not be overwritten by workspace signup seeding.

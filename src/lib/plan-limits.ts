@@ -15,3 +15,8 @@ export function hasMinimumPlanTier(currentTier: string, minimumTier: string) {
 export function isPlanLimitReached(limit: number | null | undefined, currentCount: number) {
   return limit !== null && limit !== undefined && currentCount >= limit;
 }
+
+/** Apply a conservative Free fallback only when no plan row is available. */
+export function planLimitOrFallback(limit: number | null | undefined, fallback: number) {
+  return limit === undefined ? fallback : limit;
+}

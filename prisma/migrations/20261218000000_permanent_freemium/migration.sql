@@ -64,3 +64,19 @@ WHERE t."status" = 'TRIAL'
       AND s."tier" = 'FREE'
       AND s."trialPolicyVersion" = 2
   );
+
+-- Preserve submissions awaiting manual review. Their paid tier remains assigned so
+-- an approved payment can still activate that plan. Mark only the old trial policy
+-- as retired; the rejection/expiry recovery path then moves these workspaces to Free.
+UPDATE "Subscription" AS s
+SET "trialPolicyVersion" = 2
+WHERE s."status" = 'payment_pending'
+  AND s."trialPolicyVersion" = 1
+  AND s."tier" = 'STARTER'
+  AND EXISTS (
+    SELECT 1
+    FROM "SubscriptionPaymentSubmission" AS submission
+    WHERE submission."tenantId" = s."tenantId"
+      AND submission."status" = 'PENDING'
+      AND submission."previousSubscriptionStatus" = 'trialing'
+  );

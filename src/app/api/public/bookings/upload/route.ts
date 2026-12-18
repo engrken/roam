@@ -5,7 +5,6 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { createAppNotification } from "@/lib/app-notifications";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { isTenantTrialReadOnly } from "@/lib/tenant-access";
 export const runtime="nodejs";
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 export async function POST(request:NextRequest){
@@ -24,7 +23,6 @@ export async function POST(request:NextRequest){
      consumeRateLimit("customer-booking-upload-ip",clientIp,40,60*60*1000),
     ]);
     if(!bookingAllowed||!ipAllowed)throw new Error("Too many document uploads. Please try again later.");
-    if(await isTenantTrialReadOnly(booking.tenantId))throw new Error("Document uploads are temporarily unavailable because this rental workspace is in read-only mode.");
     return {allowedContentTypes:["image/jpeg","image/png","image/webp","application/pdf"],maximumSizeInBytes:8*1024*1024,addRandomSuffix:true,tokenPayload:JSON.stringify({bookingId:booking.id,kind})};
    },
    onUploadCompleted:async({blob,tokenPayload})=>{
@@ -32,7 +30,7 @@ export async function POST(request:NextRequest){
     const bookingId=String(payload.bookingId||"");const kind=String(payload.kind||"");
     if(!bookingId||!kind)throw new Error("Missing booking upload metadata.");
     const booking=await prisma.booking.findUnique({where:{id:bookingId},select:{tenantId:true,reference:true,tenant:{select:{slug:true}}}});
-    if(!booking||await isTenantTrialReadOnly(booking.tenantId))throw new Error("Document uploads are unavailable for this workspace.");
+    if(!booking)throw new Error("Document uploads are unavailable for this workspace.");
     const metadata = await head(blob.pathname);
     const document = await prisma.bookingDocument.create({data:{bookingId,kind,pathname:blob.pathname,fileName:blob.pathname.split("/").pop()||"document",contentType:metadata.contentType||blob.contentType||"application/octet-stream",size:metadata.size},select:{id:true}});
     if (!["MESSAGE_ATTACHMENT","PAYMENT_EVIDENCE"].includes(kind)) {

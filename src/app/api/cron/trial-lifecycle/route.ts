@@ -17,6 +17,9 @@ export async function GET(request: NextRequest) {
     where: { status: "PENDING", expiresAt: { lte: now } },
     data: { status: "EXPIRED" },
   });
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
   const renewalCutoff = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   const paidSubscriptions = await prisma.subscription.findMany({
     where: {

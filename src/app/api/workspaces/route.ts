@@ -34,23 +34,25 @@ export async function POST(request: NextRequest) {
 
     const workspace = await prisma.$transaction(async (tx) => {
       const plans = [
-        { tier: "STARTER" as const, name: "Starter", monthlyPrice: 99, maxVehicles: 2, maxBranches: 1, maxStaff: 1 },
-        { tier: "PRO" as const, name: "Pro", monthlyPrice: 499, maxVehicles: 5, maxBranches: 2, maxStaff: 1 },
-        { tier: "BUSINESS" as const, name: "Business", monthlyPrice: 999, maxVehicles: 15, maxBranches: 3, maxStaff: 8 },
+        { tier: "FREE" as const, name: "Free", monthlyPrice: 0, maxVehicles: 1, maxBranches: 1, maxStaff: 1 },
+        { tier: "STARTER" as const, name: "Starter", monthlyPrice: 99, maxVehicles: 3, maxBranches: 1, maxStaff: 2 },
+        { tier: "PRO" as const, name: "Pro", monthlyPrice: 499, maxVehicles: 20, maxBranches: 3, maxStaff: 5 },
+        { tier: "BUSINESS" as const, name: "Business", monthlyPrice: 999, maxVehicles: 50, maxBranches: 5, maxStaff: 10 },
         { tier: "ENTERPRISE" as const, name: "Enterprise", monthlyPrice: 0, maxVehicles: null, maxBranches: null, maxStaff: null },
       ];
       const seededPlans = await Promise.all(plans.map((plan) => tx.plan.upsert({
         where: { tier: plan.tier },
-        update: {}, // Preserve platform-admin pricing, capacity, and activation settings for existing plans.
+        update: plan.tier === "FREE" ? {
+          name: plan.name, monthlyPrice: plan.monthlyPrice,
+          maxVehicles: plan.maxVehicles, maxBranches: plan.maxBranches,
+          maxStaff: plan.maxStaff, active: true,
+        } : {}, // Reactivate Free; preserve platform-admin settings for paid plans.
         create: plan,
       })));
-      const starterPlan = seededPlans.find((plan) => plan.tier === "STARTER");
-      if (!starterPlan) throw new Error("Starter plan could not be initialized.");
-      const trialStartsAt = new Date();
-      const trialEndsAt = new Date(trialStartsAt.getTime() + 14 * 24 * 60 * 60 * 1000);
-      const trialGraceEndsAt = new Date(trialEndsAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const freePlan = seededPlans.find((plan) => plan.tier === "FREE");
+      if (!freePlan) throw new Error("Free plan could not be initialized.");
       const tenant = await tx.tenant.create({
-        data: { name, slug, email: user.email, phone: phone || null, referralCode: randomBytes(6).toString("hex").toUpperCase() },
+        data: { name, slug, email: user.email, phone: phone || null, status: "ACTIVE", referralCode: randomBytes(6).toString("hex").toUpperCase() },
       });
       await tx.membership.create({ data: { tenantId: tenant.id, userId: user.id, role: "OWNER" } });
       await tx.branch.create({ data: { tenantId: tenant.id, name: "Main Branch", code: "MAIN" } });
@@ -80,14 +82,9 @@ export async function POST(request: NextRequest) {
       await tx.subscription.create({
         data: {
           tenantId: tenant.id,
-          planId: starterPlan.id,
-          tier: "STARTER",
-          status: "trialing",
-          currentPeriodStart: trialStartsAt,
-          currentPeriodEnd: trialEndsAt,
-          trialEndsAt,
-          trialPolicyVersion: 1,
-          trialGraceEndsAt,
+          planId: freePlan.id,
+          tier: "FREE",
+          status: "active",
         },
       });
       return tenant;

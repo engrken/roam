@@ -116,7 +116,7 @@ export default function Home() {
     ["What is ROAM Marketplace?", "ROAM is building a vehicle rental marketplace where renters can discover vehicles from independent owners and rental businesses. Public discovery and booking are not live yet."],
     ["Can individual owners and rental businesses join?", "Yes. Both independent vehicle owners and established rental operators can register Host interest. Preliminary onboarding is separate from legal or vehicle verification."],
     ["Can I use ROAM Workspace today?", "Yes. Rental businesses can create a workspace to organize fleet records, bookings, customers, maintenance, and other rental operations."],
-    ["What happens after the Workspace free trial?", plans.length ? "Choose the Workspace plan that fits your rental operation: " + configuredPlanSummary + ". These plans cover SaaS operating features and capacity; they are separate from any future marketplace fees or commissions." : "Our Workspace plan options are temporarily unavailable. Please check back shortly."],
+    ["Is ROAM Workspace free to use?", plans.length ? "Start with a permanent Free workspace and upgrade whenever you need more fleet capacity, branches, team access, or advanced tools: " + configuredPlanSummary + ". Workspace subscriptions are separate from future marketplace fees or commissions." : "Our Workspace plan options are temporarily unavailable. Please check back shortly."],
     ["When will renters be able to book vehicles?", "We are starting with early-access interest and Host onboarding. Public listings, bookings, payment handling, and marketplace commercial terms will be announced as those parts are ready."],
     ["Does preliminary Host approval mean a vehicle is verified?", "No. A preliminary review is an early screening step only. It is not a certification of identity, ownership, registration, safety, insurance, or legal authority."]
   ];
@@ -136,7 +136,7 @@ export default function Home() {
         <div className="nav-actions">
           <button className="icon-button theme-toggle" onClick={toggleTheme} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title={dark ? "Light theme" : "Dark theme"}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
           <Link className="text-link" href="/login">Sign in</Link>
-          <Link className="btn button button-small button-dark" href="/register">Workspace trial <ArrowRight size={15}/></Link>
+          <Link className="btn button button-small button-dark" href="/register">Start free <ArrowRight size={15}/></Link>
           <button className="icon-button menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"}>{menuOpen ? <X/> : <Menu/>}</button>
         </div>
       </div>
@@ -203,7 +203,7 @@ export default function Home() {
     </div></section>
 
     <section className="section plans-section" id="plans"><div className="container plans-inner">
-      <div className="plans-copy"><div className="eyebrow">FOR RENTAL OPERATORS</div><h2>ROAM Workspace keeps your rental business in order.</h2><p>These subscription plans cover the operating tools for rental businesses: fleet records, bookings, customers, team access, maintenance, and reporting. Marketplace booking and Host commercial terms will be explained separately before public bookings open.</p><Link className="btn button button-primary" href="/register">Start a 14-day workspace trial <ArrowRight size={16}/></Link><span className="pricing-note">Workspace plans are separate from future marketplace commercial terms.</span></div>
+      <div className="plans-copy"><div className="eyebrow">FOR RENTAL OPERATORS</div><h2>ROAM Workspace keeps your rental business in order.</h2><p>These subscription plans cover the operating tools for rental businesses: fleet records, bookings, customers, team access, maintenance, and reporting. Marketplace booking and Host commercial terms will be explained separately before public bookings open.</p><Link className="btn button button-primary" href="/register">Start a Free workspace <ArrowRight size={16}/></Link><span className="pricing-note">Workspace plans are separate from future marketplace commercial terms.</span></div>
       <div className="plan-preview plan-grid">
         {plansLoading ? <p className="plan-loading" role="status">Loading current plans…</p> : plans.length ? plans.map(plan => {
           const featured = plan.tier === "PRO";
@@ -211,7 +211,7 @@ export default function Home() {
           const isFree = plan.tier === "FREE";
           return <article className={`plan-card ${featured ? "plan-featured" : ""}`} key={plan.id}>
             <span className="plan-label">{plan.tier} · {plan.name.toUpperCase()}</span>
-            <h3>{isEnterprise ? "Custom pricing" : isFree ? "Complimentary" : <>{formatPlanPrice(plan.monthlyPrice)} <small>/ month</small></>}</h3>
+            <h3>{isEnterprise ? "Custom pricing" : isFree ? "Free" : <>{formatPlanPrice(plan.monthlyPrice)} <small>/ month</small></>}</h3>
             <p>{describePlanCapacity(plan)} {isEnterprise ? "Talk with ROAM about the right setup for your operation." : "Choose the capacity that matches your rental operation."}</p>
             <ul>
               {plan.tier !== "ENTERPRISE" ? <>
@@ -225,8 +225,8 @@ export default function Home() {
               </>}
               {planBenefits(plan.tier).map(benefit => <li key={benefit}><Check/> {benefit}</li>)}
             </ul>
-            <div className="plan-benefit">{plan.tier === "FREE" ? "Try ROAM with a small fleet before upgrading." : plan.tier === "STARTER" ? "A low-cost starting point for independent rental operators." : plan.tier === "PRO" ? "For growing operators who need more vehicles, additional branches, and performance reporting." : plan.tier === "BUSINESS" ? "For established rental teams that need shared access, roles, and room to scale." : "Enterprise arrangements are scoped and quoted individually."}</div>
-            {isEnterprise ? <Link className="btn plan-choose" href="/register">Create account to request <ArrowRight size={14}/></Link> : <Link className="btn plan-choose" href="/register">{isFree ? "Start complimentary" : "Start free trial"} <ArrowRight size={14}/></Link>}
+            <div className="plan-benefit">{plan.tier === "FREE" ? "Use ROAM for as long as you need. Upgrade when your operation grows." : plan.tier === "STARTER" ? "A low-cost starting point for independent rental operators." : plan.tier === "PRO" ? "For growing operators who need more vehicles, additional branches, and performance reporting." : plan.tier === "BUSINESS" ? "For established rental teams that need shared access, roles, and room to scale." : "Enterprise arrangements are scoped and quoted individually."}</div>
+            {isEnterprise ? <Link className="btn plan-choose" href="/register">Create account to request <ArrowRight size={14}/></Link> : <Link className="btn plan-choose" href="/register">{isFree ? "Start Free" : "Choose plan"} <ArrowRight size={14}/></Link>}
           </article>;
         }) : <p className="plan-loading" role="status">Plan details are temporarily unavailable. Please check back shortly.</p>}
       </div>

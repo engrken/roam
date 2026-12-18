@@ -61,7 +61,7 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Preserve all fleet, booking, customer, payment, refund, audit, referral, and document records.
 - Preserve active bookings even when current resource counts exceed a downgraded plan's allowance.
 - Block additions/reactivations above limits; never delete excess records automatically.
-- Record conversion in platform audit history.
+- Track bulk conversion in Prisma migration history; interactive plan changes and payment decisions remain recorded in platform audit history.
 - Keep historical trial columns until a separate schema cleanup is reviewed; they may be needed to restore or reconcile older pending billing submissions.
 
 ## Development phases
@@ -79,6 +79,7 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Update workspace, pricing, and platform-admin interfaces.
 - Retire trial expiry/read-only behavior and trial notification emails.
 - Keep paid renewal reminders, payment submission expiry, manual payment review, referrals, and refund workflows intact.
+- Preserve pending Starter-trial payment submissions for review; approval keeps the requested paid tier, while rejection or expiry returns the workspace to permanent Free.
 - Add migration, plan entitlement, and regression tests.
 
 **Acceptance:** A newly created workspace receives a permanent Free subscription, can manage one active vehicle and its Main Branch, cannot exceed Free limits through concurrent API requests, and can request an upgrade without losing data.

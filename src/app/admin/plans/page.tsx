@@ -71,7 +71,7 @@ export default function PlatformPlansPage() {
       setNotice(tenant.name + " is already assigned to this plan.");
       return;
     }
-    if (!window.confirm(`Assign the ${tier} plan to ${tenant.name}? This changes the workspace's plan limits immediately. Complimentary access is free; paid plans still require verified payment.`)) return;
+    if (!window.confirm(`Assign the ${tier} plan to ${tenant.name}? This changes the workspace's plan limits immediately. Free access has no subscription payment; paid plans still require verified payment.`)) return;
     setBusy(tenant.id); setError(""); setNotice("");
     try {
       const response = await fetch("/api/admin/plans", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "assign-plan", tenantId: tenant.id, tier }) });

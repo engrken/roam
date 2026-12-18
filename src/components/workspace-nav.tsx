@@ -46,7 +46,6 @@ export function WorkspaceNav({ slug, name, role, active }: { slug: string; name:
   const [tier, setTier] = useState("FREE");
   const [workspaceRole, setWorkspaceRole] = useState<string | null>(null);
   const effectiveRole = workspaceRole || role;
-  const [trial, setTrial] = useState<null | { endsAt: string | null; graceEndsAt: string | null; readOnly: boolean }>(null);
   const [selectedFeature, setSelectedFeature] = useState<FeatureKey | null>(null);
 
   useEffect(() => {
@@ -56,7 +55,7 @@ export function WorkspaceNav({ slug, name, role, active }: { slug: string; name:
         if (!response.ok) throw new Error("Unable to load plan access");
         return response.json();
       })
-      .then(data => { if (current && typeof data.tier === "string") setTier(data.tier); if (current && typeof data.role === "string") setWorkspaceRole(data.role); if (current) setTrial(data.trial || null); })
+      .then(data => { if (current && typeof data.tier === "string") setTier(data.tier); if (current && typeof data.role === "string") setWorkspaceRole(data.role); })
       .catch(() => { if (current) setTier("FREE"); });
     return () => { current = false; };
   }, [slug]);
@@ -82,11 +81,7 @@ export function WorkspaceNav({ slug, name, role, active }: { slug: string; name:
     <button className="roam-desktop-sidebar-toggle" type="button" aria-label={desktopCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!desktopCollapsed} onClick={() => setDesktopCollapsed(value => !value)} title={desktopCollapsed ? "Expand sidebar" : "Collapse sidebar"}>{desktopCollapsed ? <ChevronRight size={18}/> : <ChevronLeft size={18}/>}<span>{desktopCollapsed ? "Expand" : "Collapse"}</span></button>
     <div className="roam-side-label">WORKSPACE</div>
     <div className="roam-workspace-name">{name}</div>
-    {trial && <div role="status" style={{margin:"10px 12px",padding:"10px 12px",borderRadius:10,border:trial.readOnly?"1px solid #f59e0b":"1px solid #0891b2",background:trial.readOnly?"#fff7ed":"#ecfeff",color:"#164e63",fontSize:12,lineHeight:1.5}}>
-      <strong style={{display:"block",color:trial.readOnly?"#9a3412":"#155e75"}}>{trial.readOnly?"Read-only · trial grace ended":"Starter trial"}</strong>
-      <span>{trial.readOnly?"Existing records are available.":"Trial ends "+(trial.endsAt?new Date(trial.endsAt).toLocaleDateString("en-PH",{month:"short",day:"numeric"}):"soon")+". A 7-day grace period follows."}</span>
-      {effectiveRole==="OWNER" ? <Link href={`/workspace/${slug}/account`} style={{display:"block",marginTop:5,fontWeight:700,color:"#0e7490"}}>Review subscription <ArrowUpRight size={12}/></Link> : <span style={{display:"block",marginTop:5}}>Ask your workspace owner about upgrading.</span>}
-    </div>}
+
     <nav className="roam-side-nav" id="roam-workspace-menu" aria-label="Workspace navigation" onClick={() => setMenuOpen(false)}>
       <div className="roam-nav-section-label">WORKSPACE</div>
       <Link title="Overview" className={active === "overview" ? "active" : ""} href={`/workspace/${slug}`}><LayoutDashboard size={18}/><span className="roam-nav-label">Overview</span></Link>

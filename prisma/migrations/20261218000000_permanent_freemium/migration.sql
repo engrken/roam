@@ -1,4 +1,7 @@
 -- ROAM permanent Freemium foundation.
+-- New workspaces default to ACTIVE. Keep the legacy TRIAL enum value for historical rows only.
+ALTER TABLE "Tenant" ALTER COLUMN "status" SET DEFAULT 'ACTIVE';
+
 -- Reactivate the existing Free plan without changing any paid plan configuration.
 INSERT INTO "Plan" (
   "id", "tier", "name", "monthlyPrice", "maxVehicles", "maxBranches", "maxStaff", "active"

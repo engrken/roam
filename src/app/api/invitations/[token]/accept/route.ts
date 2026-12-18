@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { hasCurrentLegalAcceptance } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
+import { planLimitOrFallback } from "@/lib/plan-limits";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
 
 export const runtime = "nodejs";
@@ -39,7 +40,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         tx.subscription.findUnique({ where: { tenantId: invitation.tenantId }, include: { plan: { select: { maxStaff: true, name: true } } } }),
         tx.membership.count({ where: { tenantId: invitation.tenantId } }),
       ]);
-      if (subscription?.plan.maxStaff != null && memberCount >= subscription.plan.maxStaff) {
+      const maxStaff = planLimitOrFallback(subscription?.plan.maxStaff, 1);
+      if (maxStaff != null && memberCount >= maxStaff) {
         return { error: "This workspace has reached its member limit. Ask its owner to review the plan before accepting." };
       }
       const claimed = await tx.teamInvitation.updateMany({

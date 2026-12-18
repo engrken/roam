@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageFleet, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { isPlanLimitReached } from "@/lib/plan-limits";
+import { isPlanLimitReached, planLimitOrFallback } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 const types = ["MOTORCYCLE","SCOOTER","SEDAN","HATCHBACK","SUV","MPV","VAN","PICKUP","BUS","TRUCK","OTHER"] as const;
@@ -88,8 +88,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { name: true, maxVehicles: true } } } }),
         tx.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } }),
       ]);
-      const limit = plan?.plan.maxVehicles ?? null;
-      if (isPlanLimitReached(limit, activeCount)) return { limit: plan?.plan.name || "current", maximum: limit };
+      const limit = planLimitOrFallback(plan?.plan.maxVehicles, 1);
+      if (isPlanLimitReached(limit, activeCount)) return { limit: plan?.plan.name || "Free", maximum: limit };
       const created = await tx.vehicle.create({ data: {
         tenantId: access.tenant.id, branchId, type, make, model, plateNumber, year,
         color: typeof body.color === "string" ? body.color.trim().slice(0, 40) : null,
@@ -144,9 +144,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { name: true, maxVehicles: true } } } }),
           tx.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } }),
         ]);
-        const limit = plan?.plan.maxVehicles ?? null;
+        const limit = planLimitOrFallback(plan?.plan.maxVehicles, 1);
         if (isPlanLimitReached(limit, activeCount)) {
-          return { limit: true as const, planName: plan?.plan.name || "current", maximum: limit };
+          return { limit: true as const, planName: plan?.plan.name || "Free", maximum: limit };
         }
       }
       const updated = await tx.vehicle.updateMany({ where: { id, tenantId: access.tenant.id }, data: { status: body.status } });

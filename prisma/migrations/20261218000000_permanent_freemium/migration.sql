@@ -25,9 +25,21 @@ DECLARE
 BEGIN
   SELECT COUNT(*) INTO unexpected_trials
   FROM "Subscription"
-  WHERE "status" = 'trialing'
-    AND "trialPolicyVersion" = 1
-    AND "tier" <> 'STARTER';
+  WHERE "trialPolicyVersion" = 1
+    AND "tier" <> 'STARTER'
+    AND (
+      "status" = 'trialing'
+      OR (
+        "status" = 'payment_pending'
+        AND EXISTS (
+          SELECT 1
+          FROM "SubscriptionPaymentSubmission" AS submission
+          WHERE submission."tenantId" = "Subscription"."tenantId"
+            AND submission."status" = 'PENDING'
+            AND submission."previousSubscriptionStatus" = 'trialing'
+        )
+      )
+    );
 
   IF unexpected_trials > 0 THEN
     RAISE EXCEPTION

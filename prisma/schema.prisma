@@ -114,7 +114,7 @@ model Tenant {
   email        String
   phone        String?
   rentalTerms  String?      @db.Text
-  status       TenantStatus @default(TRIAL)
+  status       TenantStatus @default(ACTIVE)
   timezone     String       @default("Asia/Manila")
   currency     String       @default("PHP")
   createdAt    DateTime     @default(now())

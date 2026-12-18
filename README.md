@@ -14,6 +14,19 @@ ROAM is developing a vehicle rental marketplace and operating platform for rente
 - Subscription-aware workspaces for independent operators and growing fleets.
 - Future GPS/IoT tracking as a separate, access-controlled module.
 
+### Workspace subscription model
+
+ROAM Workspace uses a **permanent Freemium** model. New workspaces start on the Free plan; there is no time-limited trial, automatic trial expiration, or trial-based read-only transition.
+
+Initial Free allowance:
+- 1 active vehicle
+- 1 active branch (the Main Branch created during signup)
+- 1 workspace member (the owner)
+
+Paid plans add capacity and advanced features. Existing paid-plan prices and limits are managed through the platform Plan catalog; do not overwrite live administrator-configured settings when creating workspaces. Resource limits are enforced server-side. Downgrades must preserve existing records and active bookings.
+
+Subscription payments remain separate from tenant rental payments and are manually verified by an administrator. Free workspaces do not require subscription payments.
+
 ### Technology
 - Next.js App Router + TypeScript
 - PostgreSQL (Neon) + Prisma

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
 import { addCalendarMonths, grantReferralMonth } from "@/lib/referrals";
-import { expirePendingSubscriptionPayments, notifySubscriptionPayment } from "@/lib/subscription-payments";
+import { expirePendingSubscriptionPayments, notifySubscriptionPayment, restoreSubscriptionAfterFailedPayment } from "@/lib/subscription-payments";
 import { sendReferralRewardEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -133,19 +133,11 @@ export async function PATCH(request: NextRequest) {
           });
           await tx.subscription.update({
             where: { tenantId: item.tenantId },
-            data: { status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, trialEndsAt: null, trialGraceEndsAt: null, referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null },
+            data: { status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2, referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null },
           });
           await tx.tenant.update({ where: { id: item.tenantId }, data: { status: "ACTIVE" } });
         } else {
-          await tx.subscription.updateMany({
-            where: { tenantId: item.tenantId, status: "payment_pending" },
-            data: {
-              status: item.previousSubscriptionStatus, currentPeriodStart: item.previousCurrentPeriodStart,
-              currentPeriodEnd: item.previousCurrentPeriodEnd, trialEndsAt: item.previousTrialEndsAt,
-              trialGraceEndsAt: item.previousTrialGraceEndsAt,
-            },
-          });
-          await tx.tenant.update({ where: { id: item.tenantId }, data: { status: item.previousTenantStatus } });
+          await restoreSubscriptionAfterFailedPayment(tx, item);
         }
         const updated = await tx.subscriptionPaymentSubmission.updateMany({
           where: { id: submissionId, status: "PENDING", provisionalUntil: { gt: now } },

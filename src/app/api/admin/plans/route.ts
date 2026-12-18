@@ -76,6 +76,12 @@ export async function PATCH(request: NextRequest) {
           ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
         },
       });
+      if (isFree) {
+        await prisma.tenant.updateMany({
+          where: { id: change.tenantId, status: "TRIAL" },
+          data: { status: "ACTIVE" },
+        });
+      }
     }
     const reviewed = await prisma.subscriptionChangeRequest.update({
       where: { id: change.id },
@@ -148,9 +154,14 @@ export async function PATCH(request: NextRequest) {
           where: { tenantId },
           data: {
             status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd,
+            trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2,
             referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null,
           },
           select: { tier: true, status: true, currentPeriodStart: true, currentPeriodEnd: true },
+        });
+        await tx.tenant.updateMany({
+          where: { id: tenantId, status: "TRIAL" },
+          data: { status: "ACTIVE" },
         });
         await tx.platformAuditLog.create({
           data: {
@@ -229,6 +240,12 @@ export async function PATCH(request: NextRequest) {
       },
       select: { tier: true, status: true, currentPeriodEnd: true },
     });
+    if (isFree) {
+      await prisma.tenant.updateMany({
+        where: { id: tenantId, status: "TRIAL" },
+        data: { status: "ACTIVE" },
+      });
+    }
     await prisma.platformAuditLog.create({ data: {
       actorUserId: admin.id, actorEmail: admin.email, action: "tenant.plan.assigned",
       entityType: "tenant", entityId: tenantId, details: { tier: subscription.tier, status: subscription.status },

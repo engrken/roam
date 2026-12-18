@@ -32,7 +32,9 @@ The CI workflow is .github/workflows/ci.yml. It runs Prisma validation/generatio
 - Enforce tenant isolation and authorization on the server for every tenant-owned query and mutation. Never trust a tenant ID or role supplied by the browser.
 - Preserve the existing authentication, role, subscription-limit, audit, referral, and payment-review policies.
 - Subscription QR payments are manually verified by an administrator. Never mark a payment received or activate a paid subscription before verification.
-- Complimentary/FREE plan is retired. Do not reintroduce it. The 14-day Starter trial is separate and remains available.
+- ROAM Workspace uses a permanent Freemium model: new workspaces start on the active FREE plan (1 active vehicle, 1 branch, 1 member). No trial countdown or automatic trial-expiry read-only mode.
+- Keep paid plan prices and capacity settings from the live Plan catalog; do not overwrite admin-managed paid plan values when seeding workspaces.
+- Free resource limits must be enforced server-side and transactionally; preserve existing records, bookings, and payment history during plan changes.
 - Do not add PayMongo or another payment gateway unless explicitly requested.
 - Keep money formatting in Philippine pesos and workspace date handling timezone-aware (Asia/Manila default).
 - Do not commit secrets, .env files, credentials, production connection strings, uploaded receipts, or customer data.

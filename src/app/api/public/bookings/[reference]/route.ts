@@ -5,7 +5,6 @@ import { createAppNotification } from "@/lib/app-notifications";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { sendBookingMessageNotification } from "@/lib/email";
-import { isTenantTrialReadOnly } from "@/lib/tenant-access";
 export const runtime="nodejs";
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 export async function GET(request:NextRequest,{params}:{params:Promise<{reference:string}>}){
@@ -31,7 +30,6 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{referen
   consumeRateLimit("customer-booking-message-ip",clientIp,40,60*60*1000),
  ]);
  if(!bookingAllowed||!ipAllowed)return NextResponse.json({error:"Too many messages. Please try again later."},{status:429});
- if(await isTenantTrialReadOnly(booking.tenantId))return NextResponse.json({error:"Messaging is temporarily unavailable because this rental workspace is in read-only mode."},{status:423});
  const savedMessage=await prisma.bookingMessage.create({data:{bookingId:booking.id,sender:"CUSTOMER",body:message},select:{id:true}});
  await createAppNotification({
   tenantId:booking.tenantId,bookingId:booking.id,audience:"TENANT",

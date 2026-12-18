@@ -28,3 +28,18 @@ test("unknown plan tiers do not grant elevated access", () => {
   assert.equal(hasMinimumPlanTier("UNKNOWN", "STARTER"), false);
   assert.equal(hasMinimumPlanTier("PRO", "UNKNOWN"), false);
 });
+
+test("a missing plan uses a conservative Free fallback", async () => {
+  const { planLimitOrFallback } = await import("../src/lib/plan-limits.ts");
+  assert.equal(planLimitOrFallback(undefined, 1), 1);
+});
+
+test("an explicitly unlimited plan remains unlimited", async () => {
+  const { planLimitOrFallback } = await import("../src/lib/plan-limits.ts");
+  assert.equal(planLimitOrFallback(null, 1), null);
+});
+
+test("a configured finite plan limit is preserved", async () => {
+  const { planLimitOrFallback } = await import("../src/lib/plan-limits.ts");
+  assert.equal(planLimitOrFallback(5, 1), 5);
+});

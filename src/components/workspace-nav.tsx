@@ -20,10 +20,10 @@ const tierRank: Record<string, number> = {
 
 const lockedFeatures: Record<FeatureKey, FeatureInfo> = {
   branches: {
-    title: "Multi-branch management",
-    plan: "Pro",
-    description: "Manage separate rental locations from one ROAM workspace. Keep branch addresses and pickup operations organized while tracking the vehicles and bookings assigned to each location.",
-    benefits: ["Set up and manage multiple pickup branches", "Organize vehicles and bookings by location", "Grow into additional service areas without creating separate workspaces"],
+    title: "Branch management",
+    plan: "Free",
+    description: "Manage your included pickup branch. Upgrade when you need additional active locations for your rental operation.",
+    benefits: ["Edit your Main Branch name and pickup address", "Assign vehicles to your included branch", "Upgrade for additional active locations"],
   },
   reports: {
     title: "Operational reports",

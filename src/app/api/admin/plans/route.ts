@@ -11,7 +11,7 @@ export async function GET() {
   const admin = await getPlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Platform administrator access required." }, { status: 403 });
   const [plans, tenants, subscriptionRequests] = await Promise.all([
-    prisma.plan.findMany({ where: { tier: { not: "FREE" } }, orderBy: { monthlyPrice: "asc" }, select: { id: true, tier: true, name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true, active: true } }),
+    prisma.plan.findMany({ orderBy: { tier: "asc" }, select: { id: true, tier: true, name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true, active: true } }),
     prisma.tenant.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, slug: true, subscription: { select: { tier: true, status: true, currentPeriodEnd: true, trialEndsAt: true, plan: { select: { monthlyPrice: true } } } } } }),
     prisma.subscriptionChangeRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { tenant: { select: { name: true, slug: true } } } }),
   ]);
@@ -59,13 +59,22 @@ export async function PATCH(request: NextRequest) {
     const change = await prisma.subscriptionChangeRequest.findFirst({ where: { id: requestId, status: "PENDING" } });
     if (!change) return NextResponse.json({ error: "This request is no longer pending." }, { status: 404 });
     if (decision === "APPROVED") {
-      if (change.requestedTier === "FREE") return NextResponse.json({ error: "The Complimentary plan has been retired. Choose a paid plan instead." }, { status: 409 });
       const plan = await prisma.plan.findUnique({ where: { tier: change.requestedTier, active: true } });
       if (!plan) return NextResponse.json({ error: "The requested plan is no longer available." }, { status: 409 });
+      const now = new Date();
+      const isFree = plan.tier === "FREE";
       await prisma.subscription.upsert({
         where: { tenantId: change.tenantId },
-        create: { tenantId: change.tenantId, planId: plan.id, tier: plan.tier, status: "manual_review", currentPeriodStart: new Date() },
-        update: { planId: plan.id, tier: plan.tier, status: "manual_review", currentPeriodStart: new Date() },
+        create: {
+          tenantId: change.tenantId, planId: plan.id, tier: plan.tier,
+          status: isFree ? "active" : "manual_review",
+          ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
+        },
+        update: {
+          planId: plan.id, tier: plan.tier,
+          status: isFree ? "active" : "manual_review",
+          ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
+        },
       });
     }
     const reviewed = await prisma.subscriptionChangeRequest.update({
@@ -99,6 +108,7 @@ export async function PATCH(request: NextRequest) {
           include: { plan: { select: { name: true, monthlyPrice: true } }, tenant: { select: { currency: true } } },
         });
         if (!subscription) throw new Error("SUBSCRIPTION_NOT_FOUND");
+        if (subscription.tier === "FREE") throw new Error("FREE_PLAN_PAYMENT");
         if (amount < Number(subscription.plan.monthlyPrice)) throw new Error("PAYMENT_BELOW_PLAN_PRICE");
         const previousPaidCount = await tx.billingRecord.count({ where: { tenantId, status: "PAID" } });
         const now = new Date();
@@ -187,6 +197,7 @@ export async function PATCH(request: NextRequest) {
       }, { status: 201 });
     } catch (error) {
       if (error instanceof Error && error.message === "SUBSCRIPTION_NOT_FOUND") return NextResponse.json({ error: "Assign a subscription plan before recording payment." }, { status: 404 });
+      if (error instanceof Error && error.message === "FREE_PLAN_PAYMENT") return NextResponse.json({ error: "The Free plan does not require a subscription payment." }, { status: 400 });
       if (error instanceof Error && error.message === "PAYMENT_BELOW_PLAN_PRICE") return NextResponse.json({ error: "The verified payment must cover at least the current monthly plan price." }, { status: 400 });
       if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "That payment reference has already been recorded." }, { status: 409 });
       console.error("Subscription payment confirmation failed", error);
@@ -196,16 +207,26 @@ export async function PATCH(request: NextRequest) {
   if (body?.action === "assign-plan") {
     const tenantId = typeof body.tenantId === "string" ? body.tenantId : "";
     const tier = typeof body.tier === "string" ? body.tier : "";
-    if (!tenantId || !["STARTER", "PRO", "BUSINESS", "ENTERPRISE"].includes(tier)) return NextResponse.json({ error: "Choose a valid tenant and plan." }, { status: 400 });
-    const plan = await prisma.plan.findUnique({ where: { tier: tier as "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", active: true } }).catch(() => null);
+    if (!tenantId || !["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"].includes(tier)) return NextResponse.json({ error: "Choose a valid tenant and plan." }, { status: 400 });
+    const plan = await prisma.plan.findUnique({ where: { tier: tier as "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", active: true } }).catch(() => null);
     if (!plan) return NextResponse.json({ error: "That plan is unavailable." }, { status: 404 });
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true } });
     if (!tenant) return NextResponse.json({ error: "Tenant not found." }, { status: 404 });
     const current = await prisma.subscription.findUnique({ where: { tenantId }, select: { status: true } });
+    const isFree = plan.tier === "FREE";
+    const now = new Date();
     const subscription = await prisma.subscription.upsert({
       where: { tenantId },
-      create: { tenantId, planId: plan.id, tier: plan.tier, status: "manual_review", currentPeriodStart: new Date() },
-      update: { planId: plan.id, tier: plan.tier, status: current?.status === "canceled" || current?.status === "trialing" || current?.status === "complimentary" ? "manual_review" : current?.status || "manual_review" },
+      create: {
+        tenantId, planId: plan.id, tier: plan.tier,
+        status: isFree ? "active" : "manual_review",
+        ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
+      },
+      update: {
+        planId: plan.id, tier: plan.tier,
+        status: isFree ? "active" : current?.status === "canceled" || current?.status === "trialing" || current?.status === "complimentary" ? "manual_review" : current?.status || "manual_review",
+        ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : {}),
+      },
       select: { tier: true, status: true, currentPeriodEnd: true },
     });
     await prisma.platformAuditLog.create({ data: {

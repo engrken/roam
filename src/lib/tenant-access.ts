@@ -34,7 +34,7 @@ export async function hasWorkspaceTier(tenantId: string, minimumTier: "STARTER" 
 }
 
 /** @deprecated Trial-based read-only access was retired when ROAM moved to permanent Freemium. */
-export function workspaceWriteBlock(_access: { trialReadOnly?: boolean }) {
+export function workspaceWriteBlock(_access: unknown) {
   return null;
 }
 

@@ -69,7 +69,7 @@ export async function PATCH(request: NextRequest) {
       if (!previous) throw new Error("REDRESS_CASE_NOT_FOUND");
 
       const autoAcknowledge = previous.status === "NEW" && hasPublicResponse && publicResponse.trim().length > 0;
-      const nextStatus = status || (autoAcknowledge ? "ACKNOWLEDGED" : previous.status);
+      const nextStatus = autoAcknowledge && (!status || status === "NEW") ? "ACKNOWLEDGED" : (status || previous.status);
       if (!canTransitionMarketplaceRedressStatus(previous.status, nextStatus)) {
         throw new Error("REDRESS_STATUS_TRANSITION_INVALID");
       }

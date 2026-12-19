@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { hasCurrentLegalAcceptance } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
-import { getEffectivePlanLimits, isPlanLimitReached } from "@/lib/plan-limits";
+import { getEffectivePlanLimits, getEffectivePlanTier, hasMinimumPlanTier, isPlanLimitReached } from "@/lib/plan-limits";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
 
 export const runtime = "nodejs";
@@ -60,6 +60,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
         })
         : null;
+      const effectiveTier = getEffectivePlanTier(subscription, pendingPayment);
+      if (!hasMinimumPlanTier(effectiveTier, "BUSINESS")) {
+        return { error: "Team management is available on the Business plan and above after payment verification. Ask the workspace owner to restore the required plan before accepting." };
+      }
       const limits = getEffectivePlanLimits(subscription, pendingPayment);
       if (isPlanLimitReached(limits.maxStaff, memberCount + otherPendingInvitations)) {
         return { error: "This workspace has reached its effective plan member limit. Ask its owner to review the plan before accepting." };

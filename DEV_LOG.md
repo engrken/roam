@@ -302,3 +302,12 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 **Next verification:** PR CI must pass on the exact reconciliation branch head. The tool should then be reviewed through the production-only workflow. It does not change the database schema or any feature flags.
 
 **Still externally blocked:** written DTI/counsel Trustmark and merchant-scope determination; complete legally covered merchant mapping and public disclosure approval; signed PIA with PIC/DPO/COP/process-owner/management approval; SMTP delivery test and staffed redress operations; dedicated private Blob store connection and security testing; malware scanning/safe image processing; approved retention/deletion and backup expiry; processor/vendor/cross-border review; and manual live-domain route testing. Keep all public and Host-onboarding controls false and do not collect real evidence until all applicable gates pass.
+
+
+## Private Marketplace Blob connection and OIDC variable alignment — December 19, 2026
+
+- Vercel storage metadata confirms the existing `roam-marketplace-private-evidence` store (`store_arVyaZuxalcxdfpF`) is private, available in `sin1`, and connected to the `roam` project. The configured connection scopes are Production and Preview.
+- The custom prefix `ROAM_MARKETPLACE_PRIVATE` generated `ROAM_MARKETPLACE_PRIVATE_STORE_ID` and `ROAM_MARKETPLACE_PRIVATE_WEBHOOK_PUBLIC_KEY`. A mismatch was found because the deployed helper expected the non-generated `ROAM_MARKETPLACE_PRIVATE_BLOB_STORE_ID`. Updated the helper and .env.example to consume the generated `ROAM_MARKETPLACE_PRIVATE_STORE_ID`; no long-lived token or legacy `BLOB_READ_WRITE_TOKEN` fallback was introduced.
+- Added a regression test proving the helper uses the generated prefixed store ID and fails closed when only the obsolete alias is present.
+- No schema changes or Production feature-flag changes are included. The Vercel connection metadata is not an upload/download test. Authenticated upload/download, cross-tenant, unauthorized-role and unauthenticated-access tests remain outstanding.
+- All five Marketplace/Host-onboarding Production flags remain false. Host onboarding must remain disabled in Preview as well. No preview deployment or real Host evidence collection is authorized by this change.

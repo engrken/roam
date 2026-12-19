@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { Building2, Save, ShieldCheck } from "lucide-react";
 import { WorkspaceNav } from "@/components/workspace-nav";
+import { TENANT_BUSINESS_DOCUMENT_UPLOAD_ACKNOWLEDGEMENT_VERSION } from "@/lib/tenant-business-verification";
 
 type Settings = { name: string; email: string; phone: string; timezone: string; currency: string };
 type BusinessProfile = {
@@ -95,7 +96,7 @@ export default function BusinessSettingsPage() {
       const form = new FormData();
       Object.entries(businessDetails).forEach(([key, value]) => form.set(key, value));
       form.set("documentType", businessDocumentType);
-      form.set("documentUploadAcknowledgementVersion", businessDocumentAcknowledged ? "tenant-business-document-unscanned-2026-12-19-v1" : "");
+      form.set("documentUploadAcknowledgementVersion", businessDocumentAcknowledged ? TENANT_BUSINESS_DOCUMENT_UPLOAD_ACKNOWLEDGEMENT_VERSION : "");
       if (businessDocument) form.set("file", businessDocument);
       const response = await fetch("/api/workspaces/" + encodeURIComponent(slug) + "/business-verification", { method: "POST", body: form });
       const body = await response.json();

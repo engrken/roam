@@ -34,6 +34,28 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     { hostProfile: { is: { status: "PREQUALIFIED" } } },
     { vehicle: { is: { status: "AVAILABLE" } } },
     { tenant: { is: { status: { in: ["ACTIVE", "TRIAL"] } } } },
+    {
+      OR: [
+        { hostProfile: { is: { providerType: "INDIVIDUAL" } } },
+        {
+          AND: [
+            { hostProfile: { is: { providerType: "BUSINESS" } } },
+            {
+              tenant: {
+                is: {
+                  businessProfile: {
+                    is: {
+                      status: "VERIFIED",
+                      documents: { some: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" } },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
   ];
   if (category) filters.push({ vehicle: { is: { type: category as never } } });
   if (city) filters.push({ hostProfile: { is: { city: { contains: city, mode: "insensitive" } } } });

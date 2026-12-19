@@ -188,3 +188,11 @@ Continue enforcing:
 ## Immediate milestone: FM-01
 
 Complete Free signup, fixed Free capacity, branch access, vehicle concurrency, account/pricing/admin UI, retired trial lifecycle, migration guard, and regression checks. Do not include marketplace publication, transactional booking, or payment gateway activation in this milestone.
+
+### Legacy Enterprise disposition for FM-01
+
+The production audit identified two existing `trialPolicyVersion = 0` Enterprise subscriptions: one `trialing` and one `manual_review`. Their historical `trialEndsAt` and `currentPeriodEnd` values are December 3, 2026, and the audit found no billing records, payment submissions, plan-change requests, or refunds for either account.
+
+**FM-01 rollout decision: grandfather both existing Enterprise tenants for this migration.** The migration leaves their subscription tier, status, plan reference, historical dates, and tenant status unchanged. This is a conservative non-downgrade decision; the absence of payment history and the age of historical dates are not sufficient grounds for an automated entitlement reduction.
+
+This exception applies only to the two already-existing policy-v0 records. It does not create a new Enterprise signup path or alter the paid plan catalog. Any later conversion, suspension, or entitlement change must be a separate, explicit, audited platform-administration decision with the affected tenant reviewed first.

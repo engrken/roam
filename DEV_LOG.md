@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** Final entitlement and account-display corrections passed GitHub Actions CI; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains blocked by the absence of a clean current runner target  
+**Status:** Entitlement enforcement and machine-readable plan errors passed GitHub Actions CI; isolated SQL logic rehearsal passed; Prisma CLI rehearsal is ready but blocked by a missing repository Actions secret  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -42,6 +42,8 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - `src/app/api/workspaces/[slug]/vehicles/route.ts`
 - `src/app/api/workspaces/[slug]/branches/route.ts`
 - `src/app/api/workspaces/[slug]/team/route.ts`
+- `src/app/api/workspaces/[slug]/reports/route.ts`
+- `.github/workflows/fm02-prisma-cli-rehearsal.yml`
 - `src/app/api/invitations/[token]/accept/route.ts`
 - `src/app/api/workspaces/[slug]/navigation/route.ts`
 - `src/app/api/workspaces/[slug]/account/route.ts`
@@ -66,7 +68,8 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - [x] Vehicle and branch quota writes use effective limits inside transactions.
 - [x] Plan changes and resource writes share a consistent tenant lock order.
 - [x] Member additions and invitations count active memberships plus unexpired pending invitations inside the transaction.
-- [x] Invitation acceptance rechecks the effective limit and does not exceed capacity after a downgrade.
+- [x] Invitation acceptance rechecks Business entitlement and effective member capacity after a downgrade.
+- [x] API limit and feature denials expose stable machine-readable codes: `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, `MEMBER_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`.
 - [x] Free fallback limits remain 1 vehicle / 1 branch / 1 member; configured paid limits, including `null` for unlimited, are preserved.
 - [x] Regression tests for verified/unverified/pending/expired/grandfathered cases executed successfully in GitHub Actions CI.
 - [x] Roadmap and this log record the FM-02 objective and implementation scope; completion results pending CI/review.
@@ -140,7 +143,7 @@ A final review identified three edge cases and corrected them on the same FM-02 
 
 **Latest code head:** `cdddf168d681c5ccc83ba4df528ae396c213d854`. GitHub Actions run `50436173693` completed successfully on this exact head. Prisma validation/client generation, type-check, lint, unit tests, and production build all passed.
 
-**Prisma CLI rehearsal limitation remains:** The isolated Neon SQL logic rehearsal was executed through Neon SQL, not through `npx prisma migrate deploy`. The earlier rehearsal branch already has the column applied manually and has no corresponding Prisma migration-history row, so it is not a valid target for a clean Prisma CLI rehearsal. The existing FM-01 workflow is hard-wired to a different Neon endpoint. The corresponding secret points to branch `pr81-prisma-cli-runner-20261219`, whose Prisma migration ledger ends in November 2026 and does not contain the FM-01 migration, so it is not a valid current FM-02 target. The available GitHub integration does not expose repository Actions-secret management or workflow dispatch. Do not reuse that workflow or target production to work around this gap.
+**Prisma CLI rehearsal runner assessment:** A follow-up schema and migration-ledger comparison confirmed that the existing `pr81-prisma-cli-runner-20261219` Neon branch is a valid pre-FM-01 runner baseline. Its schema matches production main except for the expected `Tenant.status` default (`TRIAL` before FM-01 versus `ACTIVE` after FM-01); constraints, indexes, and enums match. Its ledger has 33 successful historical migrations and no unfinished migration. Production main has those same 33 plus one successful FM-01 row. Runner preflight also found exactly two matching legacy Enterprise rows and zero unexpected policy-v1 non-Starter trials. Therefore, FM-01 and FM-02 are the only expected pending migrations on the runner.
 
 No production schema, data, deployment, or PR merge has been changed by these review follow-ups.
 
@@ -158,3 +161,21 @@ The final API/UI audit extended the effective-entitlement policy to the account 
 **Final code head:** `c2fe34b10730ba2b618220e870db05d0e86bdf82`. GitHub Actions run `50436686461` passed on this exact commit: dependency installation, Prisma schema validation/client generation, TypeScript type-check, ESLint, unit tests, and production build.
 
 The Prisma CLI rehearsal gap remains unchanged. No safe current FM-02 runner endpoint is available through the connected GitHub Actions controls. The old FM-01 secret resolves to an out-of-date runner branch whose Prisma migration ledger does not contain FM-01; it must not be reused. Production stays untouched.
+
+
+### Machine-readable plan error contracts and Prisma CLI rehearsal follow-up — December 19, 2026
+
+**API error contracts implemented:**
+- Vehicle create/reactivation: `VEHICLE_LIMIT_REACHED`.
+- Branch create/reactivation: `BRANCH_LIMIT_REACHED`.
+- Workspace member/invitation capacity: `MEMBER_LIMIT_REACHED`.
+- Pro Reports and Business Team gates (including invitation acceptance): `FEATURE_NOT_AVAILABLE`, with `feature` and `minimumTier` fields.
+- Existing human-readable `error` messages remain available to current clients.
+
+**Latest source-code CI:** GitHub Actions run `50437693869` passed on code commit `7924fb5c5728500e4435126c9aa5ded95155b057`. Dependency installation, Prisma validation/client generation, type-check, lint, unit tests, and production build all passed.
+
+**Prisma CLI rehearsal workflow:** Added `.github/workflows/fm02-prisma-cli-rehearsal.yml`. It requires exactly FM-01 and FM-02 pending, hard-checks the isolated direct Neon endpoint, runs `npx prisma migrate deploy`, then checks effective data invariants and both migration ledger rows. Workflow run `50437502365` stopped at the first endpoint check because the repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured. Checkout, Prisma commands, and migration steps were skipped. No SQL was issued and no database schema/data changed by this workflow run.
+
+**Next CLI prerequisite:** Configure repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` with the direct, non-pooled connection URL for the already-existing isolated branch `pr81-prisma-cli-runner-20261219` (the expected host is pinned and validated by the workflow). Do not use a production URL and do not commit credentials. Once configured, rerun the failed workflow from GitHub Actions. The workflow stops before migration if the connection host differs or the pending migration set is not exactly FM-01 and FM-02.
+
+No production migration, merge, or deployment has been performed.

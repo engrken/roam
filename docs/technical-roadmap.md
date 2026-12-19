@@ -206,10 +206,12 @@ This exception applies only to the two already-existing policy-v0 records. It do
 
 ### FM-02 implementation and release status — December 19, 2026
 
-The implementation now centralizes paid entitlement resolution, applies effective limits to vehicles/branches/members/invitations, preserves the two explicitly grandfathered legacy Enterprise subscriptions, and distinguishes the assigned subscription from the effective plan in the account UI. API plan-limit and feature-gate responses now expose stable machine-readable codes.
+The implementation centralizes paid entitlement resolution, applies effective limits to vehicles/branches/members/invitations, preserves the two explicitly grandfathered legacy Enterprise subscriptions, and distinguishes the assigned subscription from the effective plan in the account UI. API plan-limit and feature-gate responses expose stable machine-readable codes: `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, `MEMBER_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`. Feature-gate responses return HTTP 403; capacity-conflict responses return HTTP 409.
 
-GitHub Actions code verification passed on the latest code head `7924fb5c5728500e4435126c9aa5ded95155b057` (run `50437693869`): Prisma validation/client generation, typecheck, lint, unit tests, and production build.
+Team member creation, invitation acceptance, role changes, invitation revocation, and member removal now recheck the effective Business entitlement inside transactions serialized by the tenant's `subscription-payment` advisory lock. This closes downgrade races between the initial request check and the write.
 
-The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal. A branch-scoped Prisma CLI workflow has been added and the existing pre-FM-01 Neon runner was verified as an appropriate baseline. The workflow currently cannot connect because repository secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured; it stopped before checkout or any migration. Configure that secret with the direct (non-pooled) URL for the isolated runner, then rerun the workflow. Do not use production credentials.
+GitHub Actions code verification passed on final code head `db962103ab76da61cd1a53cf50b7f9e5bb2dafcc` (run `50438046010`): Prisma validation/client generation, typecheck, lint, unit tests, and production build.
 
-FM-02 remains an open draft PR. Do not merge, apply the migration to production, or deploy until the Prisma CLI rehearsal succeeds and the final review is complete.
+The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal. A branch-scoped Prisma CLI workflow has been added; the existing `pr81-prisma-cli-runner-20261219` branch is a valid pre-FM-01 baseline, with FM-01 and FM-02 as its only expected pending migrations. The first workflow run stopped at endpoint validation because repository secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured; checkout and all migration steps were skipped, so no database write occurred. Configure that secret with the direct (non-pooled) URL for the isolated runner, then rerun the workflow. Do not use production credentials.
+
+FM-02 remains an open draft PR. Do not merge, apply the migration to production, or deploy until the Prisma CLI rehearsal succeeds and final review is complete.

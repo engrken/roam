@@ -8,6 +8,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
+import { MarketplaceImageSanitizationError, MarketplaceMalwareScanError, sanitizeMarketplaceImage, scanMarketplaceEvidence, type MarketplaceMalwareScanResult } from "@/lib/marketplace-evidence-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -128,14 +129,59 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Private Marketplace evidence storage is not connected. Uploads are disabled until the dedicated private Blob store is connected." }, { status: 503 });
   }
 
-  const pathname = "marketplace/" + access.tenant.id + "/" + profile.id + "/" + randomUUID() + "/" + safeFileName(file.name);
+  let storedBytes: Buffer = bytes;
+  let storedContentType = file.type;
+  let storedFileName = safeFileName(file.name);
+  let sanitizedImage: { width: number; height: number } | null = null;
+
+  if (imageTypes.has(file.type)) {
+    try {
+      const sanitized = await sanitizeMarketplaceImage(bytes, file.type as "image/jpeg" | "image/png" | "image/webp");
+      storedBytes = sanitized.buffer;
+      storedContentType = sanitized.contentType;
+      sanitizedImage = { width: sanitized.width, height: sanitized.height };
+      storedFileName = storedFileName.replace(/\.[^.]+$/, "") + ".webp";
+    } catch (error) {
+      const message = error instanceof MarketplaceImageSanitizationError
+        ? error.message
+        : "The uploaded image could not be safely processed.";
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+  }
+
+  let scanResult: MarketplaceMalwareScanResult;
+  try {
+    scanResult = await scanMarketplaceEvidence({
+      buffer: storedBytes,
+      fileName: storedFileName,
+      contentType: storedContentType,
+    });
+  } catch (error) {
+    if (error instanceof MarketplaceMalwareScanError) {
+      const infected = error.code === "MALWARE_DETECTED";
+      console.warn("Marketplace evidence malware gate rejected upload", {
+        code: error.code,
+        scanId: error.scanId,
+      });
+      return NextResponse.json(
+        { error: infected
+          ? "The uploaded file was rejected by the security scanner."
+          : "Marketplace evidence uploads are unavailable because the private malware scanner is not ready or could not verify this file." },
+        { status: infected ? 422 : 503 },
+      );
+    }
+    console.error("Marketplace evidence scanner failed", error);
+    return NextResponse.json({ error: "Marketplace evidence uploads are unavailable because the security scan could not be completed." }, { status: 503 });
+  }
+
+  const pathname = "marketplace/" + access.tenant.id + "/" + profile.id + "/" + randomUUID() + "/" + storedFileName;
   let storedPath: string | null = null;
   try {
-    const blob = await put(pathname, bytes, {
+    const blob = await put(pathname, storedBytes, {
       access: "private",
       storeId: privateStoreId,
       addRandomSuffix: false,
-      contentType: file.type,
+      contentType: storedContentType,
     });
     storedPath = blob.pathname;
 
@@ -145,7 +191,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const media = await tx.marketplaceListingMedia.create({
           data: {
             tenantId: access.tenant.id, listingId: listingId!, pathname: blob.pathname,
-            fileName: safeFileName(file.name), contentType: file.type, size: file.size,
+            fileName: storedFileName, contentType: storedContentType, size: storedBytes.length,
             altText: parsedMedia!.data.altText || null, displayOrder: parsedMedia!.data.displayOrder,
             uploadedByUserId: access.user.id,
           },
@@ -153,7 +199,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         });
         await tx.marketplaceListing.updateMany({ where: { id: listingId!, tenantId: access.tenant.id }, data: { isPublished: false } });
         await tx.platformAuditLog.create({
-          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status } },
+          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion, imageWidth: sanitizedImage?.width ?? null, imageHeight: sanitizedImage?.height ?? null } },
         });
         return media;
       });
@@ -177,7 +223,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         data: {
           tenantId: access.tenant.id, hostProfileId: profile.id, listingId,
           documentType: parsedDocument!.data.documentType, pathname: blob.pathname,
-          fileName: safeFileName(file.name), contentType: file.type, size: file.size,
+          fileName: storedFileName, contentType: storedContentType, size: storedBytes.length,
           issuedAt: parsedDocument!.data.issuedAt ? new Date(parsedDocument!.data.issuedAt) : null,
           expiresAt: parsedDocument!.data.expiresAt ? new Date(parsedDocument!.data.expiresAt) : null,
           uploadedByUserId: access.user.id,
@@ -190,7 +236,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await tx.marketplaceListing.updateMany({ where: { tenantId: access.tenant.id }, data: { isPublished: false } });
       }
       await tx.platformAuditLog.create({
-        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status } },
+        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion } },
       });
       return document;
     });

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { deliverMarketplaceRedressAdminAlert } from "@/lib/marketplace-redress-notifications";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import {
   createMarketplaceRedressReference,
-  MARKETPLACE_REDARESS_PRIVACY_NOTICE_VERSION,
+  MARKETPLACE_REDRESS_PRIVACY_NOTICE_VERSION,
   marketplaceRedressDueAt,
   marketplaceRedressPriority,
   marketplaceRedressSubmissionSchema,
@@ -73,12 +74,16 @@ export async function POST(request: NextRequest) {
       return created;
     });
 
+    // Intake is durable even when SMTP is temporarily unavailable.
+    // Failed administrator alerts remain visible and retryable in the admin queue.
+    const alert = await deliverMarketplaceRedressAdminAlert(record.reference);
     return NextResponse.json({
       report: {
         reference: record.reference,
         status: record.status,
         createdAt: record.createdAt,
         dueAt: record.dueAt,
+        adminAlertStatus: alert.alertStatus,
       },
       message: "Your report has been recorded. Keep the reference number and use it with your email address to check its status.",
     }, { status: 201 });

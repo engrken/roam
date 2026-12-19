@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { hasCurrentLegalAcceptance } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
-import { planLimitOrFallback } from "@/lib/plan-limits";
+import { getEffectivePlanLimits, isPlanLimitReached } from "@/lib/plan-limits";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
 
 export const runtime = "nodejs";
@@ -30,19 +30,39 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!["ACTIVE", "TRIAL"].includes(invitation.tenant.status)) return { error: "This workspace is not currently accepting team members." };
       await tx.$queryRawUnsafe(
         "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
+        "subscription-payment:" + invitation.tenantId,
+      );
+      await tx.$queryRawUnsafe(
+        "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
         "team-invitation:" + invitation.tenantId,
       );
       const existing = await tx.membership.findUnique({
         where: { tenantId_userId: { tenantId: invitation.tenantId, userId: user.id } },
       });
       if (existing) return { error: "You already have access to this workspace." };
-      const [subscription, memberCount] = await Promise.all([
-        tx.subscription.findUnique({ where: { tenantId: invitation.tenantId }, include: { plan: { select: { maxStaff: true, name: true } } } }),
+      const [subscription, memberCount, otherPendingInvitations] = await Promise.all([
+        tx.subscription.findUnique({
+          where: { tenantId: invitation.tenantId },
+          select: {
+            tier: true, status: true, currentPeriodEnd: true, grandfatheredAt: true,
+            plan: { select: { name: true, maxVehicles: true, maxBranches: true, maxStaff: true } },
+          },
+        }),
         tx.membership.count({ where: { tenantId: invitation.tenantId } }),
+        tx.teamInvitation.count({
+          where: { tenantId: invitation.tenantId, id: { not: invitation.id }, acceptedAt: null, expiresAt: { gt: now } },
+        }),
       ]);
-      const maxStaff = planLimitOrFallback(subscription?.plan.maxStaff, 1);
-      if (maxStaff != null && memberCount >= maxStaff) {
-        return { error: "This workspace has reached its member limit. Ask its owner to review the plan before accepting." };
+      const pendingPayment = subscription?.status === "payment_pending"
+        ? await tx.subscriptionPaymentSubmission.findFirst({
+          where: { tenantId: invitation.tenantId, status: "PENDING" },
+          orderBy: { createdAt: "desc" },
+          select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
+        })
+        : null;
+      const limits = getEffectivePlanLimits(subscription, pendingPayment);
+      if (isPlanLimitReached(limits.maxStaff, memberCount + otherPendingInvitations)) {
+        return { error: "This workspace has reached its effective plan member limit. Ask its owner to review the plan before accepting." };
       }
       const claimed = await tx.teamInvitation.updateMany({
         where: { id: invitation.id, acceptedAt: null, expiresAt: { gt: now } },

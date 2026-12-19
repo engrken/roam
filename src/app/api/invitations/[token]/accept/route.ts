@@ -71,7 +71,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       }
       const limits = getEffectivePlanLimits(subscription, pendingPayment);
       if (isPlanLimitReached(limits.maxStaff, memberCount + otherPendingInvitations)) {
-        return { error: "This workspace has reached its effective plan member limit. Ask its owner to review the plan before accepting." };
+        return { error: "This workspace has reached its effective plan member limit. Ask its owner to review the plan before accepting.", code: "MEMBER_LIMIT_REACHED" as const };
       }
       const claimed = await tx.teamInvitation.updateMany({
         where: { id: invitation.id, acceptedAt: null, expiresAt: { gt: now } },

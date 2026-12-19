@@ -237,3 +237,11 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - The Marketplace evidence Blob store remains disconnected from ROAM Production. Do not collect genuine Host IDs, registration files, vehicle evidence or insurance documents until the Production-only store connection and private upload/download/negative-access tests pass.
 
 **Production status:** unchanged. Both public marketplace switches and the directory switch remain default-off. The branch is not authorized for production migration, merge or deployment by this work log.
+
+### Default-off redress intake safeguard — December 19, 2026
+
+- Added `ROAM_MARKETPLACE_REDRESS_ENABLED`, default false, to the example environment configuration.
+- The public redress page is now a server-controlled wrapper that passes the enablement setting to its client UI. When disabled, it does not render a reporter form.
+- The public POST API independently rejects submissions unless the same flag is explicitly true. Status lookup remains available for any existing reference/email pair.
+- Updated the roadmap, compliance matrix and PIA so the flag remains disabled until ROAM has configured the alert recipients/SMTP, approved privacy and support disclosures, staffed the case queue, and tested the response/escalation process.
+- No production environment variable was created or changed.

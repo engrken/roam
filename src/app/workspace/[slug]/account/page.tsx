@@ -158,7 +158,7 @@ export default function AccountPage() {
             <div className="roam-account-hero-meta"><span><Building2 size={14}/>{data.tenant.email}</span><span><CalendarDays size={14}/>Member since {date(data.tenant.createdAt)}</span></div>
           </div>
           <div className="roam-account-plan-summary">
-            <span>YOUR CURRENT PLAN</span>
+            <span>{paidEntitlementInactive ? "ASSIGNED PLAN" : "YOUR CURRENT PLAN"}</span>
             <strong>{subscription?.plan.name || "No plan assigned"}</strong>
             <div className="roam-account-plan-price">{subscription ? subscription.tier === "FREE" ? "Free" : subscription.tier === "ENTERPRISE" ? "Custom pricing" : <>{money(subscription.plan.monthlyPrice)}<small>/ month</small></> : "Contact ROAM support"}</div>
             <span className={"roam-account-status " + statusClass(subscription?.status || data.tenant.status)}><i/> {titleCase(subscription?.status || data.tenant.status)}</span>

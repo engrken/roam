@@ -130,6 +130,8 @@ test("business Host verification requires registration and BIR evidence", () => 
     documents: [approved("BUSINESS_REGISTRATION"), approved("BIR_CERTIFICATE"), approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"), approved("INDIVIDUAL_GOVERNMENT_ID")] };
   assert.deepEqual(marketplaceHostVerificationIssues(host), []);
   assert.ok(marketplaceHostVerificationIssues({ ...host, registrationNumber: "" }).includes("BUSINESS_REGISTRATION_NUMBER_REQUIRED"));
+  assert.ok(marketplaceHostVerificationIssues({ ...host, identityDocumentConsentAt: null }).includes("IDENTITY_DOCUMENT_CONSENT_REQUIRED"));
+  assert.ok(marketplaceHostVerificationIssues({ ...host, documents: host.documents.filter((item) => item.documentType !== "AUTHORIZED_REPRESENTATIVE_AUTHORITY") }).includes("AUTHORIZED_REPRESENTATIVE_AUTHORITY"));
 });
 
 test("expired documents cannot qualify Host or listings, and insurance must have a future expiry", () => {

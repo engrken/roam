@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTenantAccess, canManageBilling } from "@/lib/tenant-access";
+import { getTenantAccess, getWorkspaceEffectiveTier, canManageBilling } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
 
@@ -11,7 +11,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 403 });
   if (!canManageBilling(access.role)) return NextResponse.json({ error: "Only the workspace owner can view account and billing details." }, { status: 403 });
 
-  const [tenant, plans, billingRecords, requests] = await Promise.all([
+  const [tenant, plans, billingRecords, requests, effectiveTier] = await Promise.all([
     prisma.tenant.findUnique({
       where: { id: access.tenant.id },
       select: {
@@ -24,6 +24,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     prisma.plan.findMany({ where: { active: true }, orderBy: { tier: "asc" }, select: { tier: true, name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true } }),
     prisma.billingRecord.findMany({ where: { tenantId: access.tenant.id }, orderBy: { issuedAt: "desc" }, take: 50 }),
     prisma.subscriptionChangeRequest.findMany({ where: { tenantId: access.tenant.id }, orderBy: { createdAt: "desc" }, take: 10 }),
+    getWorkspaceEffectiveTier(access.tenant.id),
   ]);
   if (!tenant) return NextResponse.json({ error: "Workspace not found." }, { status: 404 });
   return NextResponse.json({
@@ -43,6 +44,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         referrerBusiness: tenant.referralReceived.referrerTenant.name,
       } : null,
     },
+    effectiveTier,
     subscription: tenant.subscription ? {
       tier: tenant.subscription.tier, status: tenant.subscription.status,
       currentPeriodStart: tenant.subscription.currentPeriodStart?.toISOString() || null,
@@ -106,7 +108,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
       return created;
     });
-    return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your current plan remains active until it is approved." }, { status: 201 });
+    return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your existing subscription assignment remains unchanged until the request is reviewed." }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "SUBSCRIPTION_PLAN_UNAVAILABLE") return NextResponse.json({ error: "That plan is not currently available." }, { status: 404 });

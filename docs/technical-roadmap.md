@@ -90,7 +90,7 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 **Priority: High**
 
 - Consolidate resource and feature gates into shared server-side entitlement policies.
-- Standardize errors such as `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`.
+- Standardize machine-readable API errors: `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, `MEMBER_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE` (including the affected feature and minimum tier where relevant).
 - Make downgrades non-destructive and booking-safe.
 - Make Free fixed-price/fixed-capacity in the admin plan editor; paid catalog values remain editable.
 - Audit all API routes and direct data mutations for plan-limit bypasses.
@@ -185,9 +185,15 @@ Continue enforcing:
 - Keep the public marketplace flags disabled until the relevant launch gates are approved.
 - Monitor Neon usage and Vercel Hobby constraints; upgrade hosting before commercial operation requiring it.
 
-## Immediate milestone: FM-01
+## FM-01 status — completed and released December 19, 2026
 
-Complete Free signup, fixed Free capacity, branch access, vehicle concurrency, account/pricing/admin UI, retired trial lifecycle, migration guard, and regression checks. Do not include marketplace publication, transactional booking, or payment gateway activation in this milestone.
+The permanent Free workspace foundation is present on `main` and deployed to production in commit `d6f58a277af4417b20c00e3aaa72534cc7a68cca`. GitHub CI passed, Vercel reported the production deployment `READY`, and the production Neon migration `20261218000000_permanent_freemium` is recorded as successfully applied. This confirms release and migration status; it is not a substitute for authenticated end-to-end validation of every signup and account workflow.
+
+The live Plan catalog is authoritative. The production values observed during the December 19 audit are Free (1 vehicle / 1 branch / 1 member), Starter (3 / 1 / 2 at ₱99/month), Pro (20 / 3 / 5 at ₱499/month), Business (50 / 5 / 10 at ₱999/month), and custom Enterprise. Do not overwrite these administrator-managed paid-plan values with repository fallbacks.
+
+## Immediate milestone: FM-02 — Entitlement Enforcement and Subscription-State Integrity
+
+Make all premium feature gates and capacity checks depend on an effective, verified entitlement rather than the subscription tier label alone. Preserve the two explicitly grandfathered legacy Enterprise records without granting paid access to newly assigned `manual_review`, first-time `payment_pending`, canceled, or expired subscriptions. Preserve an already-verified paid period while a renewal payment is pending, but only for its previously verified unexpired period. Apply centralized effective limits to vehicles, branches, workspace members, and invitation acceptance; make member/invitation capacity checks concurrency-safe. Add regression tests and an additive migration marker for the two audited legacy exceptions. Do not include marketplace publication, transactional marketplace booking, a payment gateway, or automatic billing in FM-02.
 
 ### Legacy Enterprise disposition for FM-01
 
@@ -196,3 +202,16 @@ The production audit identified two existing `trialPolicyVersion = 0` Enterprise
 **FM-01 rollout decision: grandfather both existing Enterprise tenants for this migration.** The migration leaves their subscription tier, status, plan reference, historical dates, and tenant status unchanged. This is a conservative non-downgrade decision; the absence of payment history and the age of historical dates are not sufficient grounds for an automated entitlement reduction.
 
 This exception applies only to the two already-existing policy-v0 records. It does not create a new Enterprise signup path or alter the paid plan catalog. Any later conversion, suspension, or entitlement change must be a separate, explicit, audited platform-administration decision with the affected tenant reviewed first.
+
+
+### FM-02 implementation and release status — December 19, 2026
+
+The implementation centralizes paid entitlement resolution, applies effective limits to vehicles/branches/members/invitations, preserves the two explicitly grandfathered legacy Enterprise subscriptions, and distinguishes the assigned subscription from the effective plan in the account UI. API plan-limit and feature-gate responses expose stable machine-readable codes: `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, `MEMBER_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`. Feature-gate responses return HTTP 403; capacity-conflict responses return HTTP 409.
+
+Team member creation, invitation acceptance, role changes, invitation revocation, and member removal now recheck the effective Business entitlement inside transactions serialized by the tenant's `subscription-payment` advisory lock. This closes downgrade races between the initial request check and the write.
+
+GitHub Actions code verification passed on final code head `db962103ab76da61cd1a53cf50b7f9e5bb2dafcc` (run `50438046010`): Prisma validation/client generation, typecheck, lint, unit tests, and production build.
+
+The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal. A branch-scoped Prisma CLI workflow has been added; the existing `pr81-prisma-cli-runner-20261219` branch is a valid pre-FM-01 baseline, with FM-01 and FM-02 as its only expected pending migrations. The first workflow run stopped at endpoint validation because repository secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured; checkout and all migration steps were skipped, so no database write occurred. Configure that secret with the direct (non-pooled) URL for the isolated runner, then rerun the workflow. Do not use production credentials.
+
+FM-02 remains an open draft PR. Do not merge, apply the migration to production, or deploy until the Prisma CLI rehearsal succeeds and final review is complete.

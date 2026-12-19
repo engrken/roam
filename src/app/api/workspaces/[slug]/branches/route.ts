@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageFleet, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { isPlanLimitReached, planLimitOrFallback } from "@/lib/plan-limits";
+import { getEffectivePlanLimits, isPlanLimitReached } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,9 +58,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   try {
     const branch = await prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "subscription-payment:" + access.tenant.id);
       await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "branch-limit:" + access.tenant.id);
-      const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { maxBranches: true } } } });
-      const limit = planLimitOrFallback(subscription?.plan.maxBranches, 1);
+      const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { tier: true, status: true, currentPeriodEnd: true, grandfatheredAt: true, plan: { select: { name: true, maxVehicles: true, maxBranches: true, maxStaff: true } } } });
+      const pendingPayment = subscription?.status === "payment_pending"
+        ? await tx.subscriptionPaymentSubmission.findFirst({
+          where: { tenantId: access.tenant.id, status: "PENDING" },
+          orderBy: { createdAt: "desc" },
+          select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
+        })
+        : null;
+      const limits = getEffectivePlanLimits(subscription, pendingPayment);
+      const limit = limits.maxBranches;
       const activeCount = await tx.branch.count({ where: { tenantId: access.tenant.id, isActive: true } });
       if (isPlanLimitReached(limit, activeCount)) return null;
       const created = await tx.branch.create({
@@ -121,6 +130,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const result = await prisma.$transaction(async tx => {
       if (data.isActive === true) {
+        await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "subscription-payment:" + access.tenant.id);
         await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "branch-limit:" + access.tenant.id);
       }
 
@@ -133,8 +143,16 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (!latest) return { notFound: true as const };
 
       if (data.isActive === true && !latest.isActive) {
-        const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { maxBranches: true } } } });
-        const limit = planLimitOrFallback(subscription?.plan.maxBranches, 1);
+        const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { tier: true, status: true, currentPeriodEnd: true, grandfatheredAt: true, plan: { select: { name: true, maxVehicles: true, maxBranches: true, maxStaff: true } } } });
+        const pendingPayment = subscription?.status === "payment_pending"
+          ? await tx.subscriptionPaymentSubmission.findFirst({
+            where: { tenantId: access.tenant.id, status: "PENDING" },
+            orderBy: { createdAt: "desc" },
+            select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
+          })
+          : null;
+        const limits = getEffectivePlanLimits(subscription, pendingPayment);
+        const limit = limits.maxBranches;
         const activeCount = await tx.branch.count({ where: { tenantId: access.tenant.id, isActive: true } });
         if (isPlanLimitReached(limit, activeCount)) return { limitReached: true as const };
       }

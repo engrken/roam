@@ -196,6 +196,7 @@ model Subscription {
   status             String           @default("active")
   currentPeriodStart DateTime?
   currentPeriodEnd   DateTime?
+  grandfatheredAt    DateTime?
   trialEndsAt        DateTime?
   trialPolicyVersion Int              @default(0)
   trialGraceEndsAt   DateTime?

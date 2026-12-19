@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hasCurrentLegalAcceptance } from "@/lib/legal";
 import { expireTenantPendingSubscriptionPayment } from "@/lib/subscription-payments";
-import { hasMinimumPlanTier } from "@/lib/plan-limits";
+import { getEffectivePlanTier, hasMinimumPlanTier } from "@/lib/plan-limits";
 export { canManageFleet, canManageTeam, canManageWorkspaceSettings, canManageBilling } from "@/lib/permissions";
 
 export async function getTenantAccess(slug: string) {
@@ -25,12 +25,27 @@ export async function getTenantAccess(slug: string) {
   return { user, tenant: currentTenant, role: membership.role };
 }
 
-export async function hasWorkspaceTier(tenantId: string, minimumTier: "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE") {
+export async function getWorkspaceEffectiveTier(tenantId: string) {
   const subscription = await prisma.subscription.findUnique({
     where: { tenantId },
-    select: { tier: true },
+    select: { tier: true, status: true, currentPeriodEnd: true, grandfatheredAt: true },
   });
-  return hasMinimumPlanTier(subscription?.tier || "FREE", minimumTier);
+  if (!subscription) return "FREE";
+
+  const pendingPayment = subscription.status === "payment_pending"
+    ? await prisma.subscriptionPaymentSubmission.findFirst({
+      where: { tenantId, status: "PENDING" },
+      orderBy: { createdAt: "desc" },
+      select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
+    })
+    : null;
+
+  return getEffectivePlanTier(subscription, pendingPayment);
+}
+
+export async function hasWorkspaceTier(tenantId: string, minimumTier: "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE") {
+  const effectiveTier = await getWorkspaceEffectiveTier(tenantId);
+  return hasMinimumPlanTier(effectiveTier, minimumTier);
 }
 
 /** @deprecated Trial-based read-only access was retired when ROAM moved to permanent Freemium. */

@@ -277,3 +277,15 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - DPO/COP and process-owner completion and signature of the PIA; lawful-basis decision; NPC Circular effectivity date calculation and management reporting.
 - Private evidence Blob Production connection/access tests, malware scanning and safe image processing, approved retention/deletion and vendor/cross-border review.
 - Marketplace public, directory and inquiry flags remain independently default-off. No real Host evidence collection is authorized by this branch work.
+
+
+## Fail-closed Host onboarding gate and production release preparation — December 19, 2026
+
+- Added `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED`, default false, and centralized the testable environment-flag check in `isMarketplaceHostOnboardingEnabled`.
+- While off, the workspace Marketplace page displays a paused-onboarding notice; profile save and submission, vehicle listing creation/submission/editing, and evidence upload APIs return HTTP 503. This prevents new Host IDs, registration records and vehicle/insurance documents from being collected while the dedicated private Blob store is disconnected and malware scanning/safe media processing are absent.
+- Added unit coverage proving the flag is fail-closed for missing, empty, false and non-exact values, and only the explicit string `true` enables it.
+- The existing private evidence Blob remains provisioned but disconnected. Do not connect a different legacy public/old Blob store or copy its token into the dedicated store variable.
+- A fresh Neon no-compute backup branch `pre-mp01-production-backup-20261219` (`br-red-night-ao6veea9`) was created from production `main` at LSN `0/76146D8` before this MP-01 release preparation. It is retained as a recovery point. Neon rejected a second snapshot because the project snapshot limit is reached; the older manual snapshot was preserved.
+- Production database currently has the original Host/listing base tables, but does not yet have `MarketplaceVerificationDocument`, `MarketplaceListingMedia`, or `MarketplaceRedressCase` and the related migration ledger entries. The two MP-01 SQL migrations have not been applied at the time of this log entry.
+- Public discovery, renter inquiry, directory publication, redress intake and Host onboarding must all remain explicitly false in Vercel Production for the code-only release unless separate operational/legal evidence is approved.
+- No DTI Trustmark status, DPO/counsel approval, staffing coverage, complete statutory merchant reconciliation, SMTP delivery test, Blob security test or malware scan has been invented or marked complete.

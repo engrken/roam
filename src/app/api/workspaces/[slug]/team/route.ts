@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, hasWorkspaceTier, workspaceWriteBlock, canManageTeam } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
@@ -21,6 +22,25 @@ function teamFeatureUnavailable() {
 
 function allowedRoles(actorRole: string) {
   return actorRole === "OWNER" ? ["ADMIN", "MANAGER", "STAFF"] : ["MANAGER", "STAFF"];
+}
+
+async function hasBusinessTierWithinTransaction(tx: Prisma.TransactionClient, tenantId: string) {
+  await tx.$queryRawUnsafe(
+    "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
+    "subscription-payment:" + tenantId,
+  );
+  const subscription = await tx.subscription.findUnique({
+    where: { tenantId },
+    select: { tier: true, status: true, currentPeriodEnd: true, grandfatheredAt: true },
+  });
+  const pendingPayment = subscription?.status === "payment_pending"
+    ? await tx.subscriptionPaymentSubmission.findFirst({
+      where: { tenantId, status: "PENDING" },
+      orderBy: { createdAt: "desc" },
+      select: { previousSubscriptionStatus: true, previousCurrentPeriodEnd: true },
+    })
+    : null;
+  return hasMinimumPlanTier(getEffectivePlanTier(subscription, pendingPayment), "BUSINESS");
 }
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -225,16 +245,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "You do not have permission to change this member's role." }, { status: 403 });
   }
 
-  const membership = await prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
+    if (!await hasBusinessTierWithinTransaction(tx, access.tenant.id)) {
+      return { featureUnavailable: true as const };
+    }
     const updated = await tx.membership.update({ where: { id: membershipId }, data: { role: role as "ADMIN" | "MANAGER" | "STAFF" } });
     await recordWorkspaceAudit(tx, {
       tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
       action: "team.member.role_changed", targetType: "membership", targetId: updated.id,
       details: { memberUserId: target.userId, fromRole: target.role, toRole: updated.role },
     });
-    return updated;
+    return { membership: updated };
   });
-  return NextResponse.json({ member: { id: membership.id, role: membership.role } });
+  if ("featureUnavailable" in result) return teamFeatureUnavailable();
+  return NextResponse.json({ member: { id: result.membership.id, role: result.membership.role } });
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -250,14 +274,19 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (invitationId) {
     const invitation = await prisma.teamInvitation.findFirst({ where: { id: invitationId, tenantId: access.tenant.id, acceptedAt: null } });
     if (!invitation) return NextResponse.json({ error: "Pending invitation not found." }, { status: 404 });
-    await prisma.$transaction(async tx => {
+    const result = await prisma.$transaction(async tx => {
+      if (!await hasBusinessTierWithinTransaction(tx, access.tenant.id)) {
+        return { featureUnavailable: true as const };
+      }
       await tx.teamInvitation.delete({ where: { id: invitation.id } });
       await recordWorkspaceAudit(tx, {
         tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
         action: "team.invitation.revoked", targetType: "invitation", targetId: invitation.id,
         details: { email: invitation.email, role: invitation.role },
       });
+      return { revoked: true as const };
     });
+    if ("featureUnavailable" in result) return teamFeatureUnavailable();
     return NextResponse.json({ invitationRevoked: true });
   }
   const membershipId = request.nextUrl.searchParams.get("membershipId") || "";
@@ -268,13 +297,18 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ error: "You do not have permission to remove this member." }, { status: 403 });
   }
 
-  await prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
+    if (!await hasBusinessTierWithinTransaction(tx, access.tenant.id)) {
+      return { featureUnavailable: true as const };
+    }
     await tx.membership.delete({ where: { id: membershipId } });
     await recordWorkspaceAudit(tx, {
       tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
       action: "team.member.removed", targetType: "membership", targetId: membershipId,
       details: { memberUserId: target.userId, role: target.role },
     });
+    return { removed: true as const };
   });
+  if ("featureUnavailable" in result) return teamFeatureUnavailable();
   return NextResponse.json({ removed: true });
 }

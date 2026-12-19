@@ -357,3 +357,5 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - No retention period was invented. Unscheduled records are not deleted.
 - Production Host evidence and public redress flags were changed to false for Production only; same existing main commit is being redeployed so the pauses take effect. Preview/Development and the other Marketplace flags were not changed.
 - No Production schema migration, merge of PR #90, actual Blob document upload or backup erasure test was performed.
+
+- Added a final pause-gate correction: while `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED=false`, the new-workspace form hides business-registration fields, basic workspace creation proceeds without any business profile/document collection, attempted sensitive form submission is rejected, and the existing-workspace business verification POST route returns 503. GET/status and authorized admin review remain available for already-submitted evidence.

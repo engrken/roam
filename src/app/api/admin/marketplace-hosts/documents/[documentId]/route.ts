@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { get } from "@vercel/blob";
+import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
 
@@ -15,7 +16,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     select: { pathname: true, fileName: true, contentType: true },
   });
   if (!document) return NextResponse.json({ error: "Verification document not found." }, { status: 404 });
-  const blob = await get(document.pathname, { access: "private" });
+  const privateStoreId = getMarketplacePrivateBlobStoreId();
+  if (!privateStoreId) {
+    return NextResponse.json({ error: "Dedicated private Marketplace storage is not connected." }, { status: 503 });
+  }
+  const blob = await get(document.pathname, { access: "private", storeId: privateStoreId });
   if (!blob || blob.statusCode !== 200 || !blob.stream) return NextResponse.json({ error: "Private verification document unavailable." }, { status: 404 });
   const fileName = document.fileName.replace(/[\r\n"]/g, "_");
   return new NextResponse(blob.stream, { headers: {

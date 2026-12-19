@@ -78,7 +78,6 @@ export async function sanitizeMarketplaceImage(
     const image = sharp(input, {
       failOn: "warning",
       limitInputPixels: MARKETPLACE_IMAGE_MAX_INPUT_PIXELS,
-      limitInputChannels: 4,
       animated: false,
       sequentialRead: true,
     });
@@ -94,6 +93,9 @@ export async function sanitizeMarketplaceImage(
     }
     if (!metadata.width || !metadata.height || metadata.width < 1 || metadata.height < 1) {
       throw new MarketplaceImageSanitizationError("Image dimensions are invalid.");
+    }
+    if ((metadata.channels ?? 0) > 4) {
+      throw new MarketplaceImageSanitizationError("Images with unsupported channel layouts are not accepted.");
     }
     if ((metadata.pages ?? 1) > 1) {
       throw new MarketplaceImageSanitizationError("Animated or multi-page images are not accepted.");

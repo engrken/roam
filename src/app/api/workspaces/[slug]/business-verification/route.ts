@@ -129,7 +129,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const sanitized = await sanitizeMarketplaceImage(bytes, file.type as "image/jpeg" | "image/png" | "image/webp");
       storedBytes = sanitized.buffer;
       storedContentType = sanitized.contentType;
-      storedFileName = storedFileName.replace(/\\.[^.]+$/, "") + ".webp";
+      storedFileName = storedFileName.replace(/\.[^.]+$/, "") + ".webp";
     } catch (error) {
       return NextResponse.json({
         error: error instanceof MarketplaceImageSanitizationError ? error.message : "The uploaded image could not be safely processed.",

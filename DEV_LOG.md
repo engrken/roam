@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** Final entitlement and account-display corrections pushed; CI for the latest code head pending; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains blocked by the absence of a clean current runner target  
+**Status:** Final entitlement and account-display corrections passed GitHub Actions CI; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains blocked by the absence of a clean current runner target  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -155,6 +155,6 @@ The final API/UI audit extended the effective-entitlement policy to the account 
 - The plan-change response wording now says the existing subscription assignment remains unchanged while the request is reviewed; it no longer incorrectly implies an unverified assignment is already active.
 - The invitation creator now rejects a duplicate pending invitation even when the invitee has since registered, preventing a direct membership add from leaving an overlapping pending invitation.
 
-**Final implementation head before CI:** `5f1930309c0bf855762af1698badfe2ac66f05d1` (latest sequential account UI/API commit). The latest GitHub Actions run for the full final code head is expected to be checked after this log update; do not mark the final changes verified until all CI jobs pass.
+**Final code head:** `c2fe34b10730ba2b618220e870db05d0e86bdf82`. GitHub Actions run `50436686461` passed on this exact commit: dependency installation, Prisma schema validation/client generation, TypeScript type-check, ESLint, unit tests, and production build.
 
 The Prisma CLI rehearsal gap remains unchanged. No safe current FM-02 runner endpoint is available through the connected GitHub Actions controls. The old FM-01 secret resolves to an out-of-date runner branch whose Prisma migration ledger does not contain FM-01; it must not be reused. Production stays untouched.

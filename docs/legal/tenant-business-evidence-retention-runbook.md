@@ -71,7 +71,9 @@ If object deletion or database finalization fails, the job reports failure and r
 - The job currently covers tenant business-verification files only.
 - Profile metadata, audit/event records, notifications, redress records and backups do not get deleted by this job.
 - The code does not verify or shorten Vercel/Neon backup retention. Obtain provider-specific deletion and backup-expiry commitments and document any residual retained copies.
-- No synthetic Vercel Blob upload/download/cleanup test or role/cross-tenant negative test has passed yet.
+- **Synthetic private Blob integration smoke test passed on 19 December 2026 in an isolated Preview deployment** using the dedicated private store and a disposable text object: upload succeeded, private read succeeded, exact content matched, deletion succeeded, and a follow-up read confirmed the object was absent. The Vercel store metadata afterward reported `size=0`, `count=0`, `access=private`, and no quota exhaustion.
+- An unauthenticated request to the temporary smoke-test route returned HTTP 404. The temporary Preview token was cleared and the share link was revoked after the test; the probe route was then removed from the PR branch.
+- These checks validate the store connection and basic private put/get/delete behavior only. They do **not** prove authenticated Owner/Admin flows, role restrictions, cross-tenant isolation, audit-write fail-closed behavior or real tenant document lifecycle.
 - Evidence intake is controlled by `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED`. When false, first-time workspace setup must not collect registration fields or files; basic workspace creation can continue without business verification. Existing Owners/Admins may still view existing records, while new evidence submissions are rejected.
 - The separate public Host-interest form may still collect name, email, location and contact information; it requires its own purpose/lawful-basis, retention and notice review even while evidence uploads are paused.
 - No Production migration or deployment of this branch has occurred.

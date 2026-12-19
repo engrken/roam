@@ -809,6 +809,8 @@ model MarketplaceHostProfile {
   registeredAddress String? @db.Text
   registrationType String?
   registrationNumber String?
+  identityDocumentConsentAt DateTime?
+  identityDocumentConsentVersion String?
   status        MarketplaceHostStatus @default(DRAFT)
   submittedAt   DateTime?
   reviewedAt    DateTime?

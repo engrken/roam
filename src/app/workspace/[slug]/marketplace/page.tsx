@@ -21,11 +21,11 @@ type Vehicle = { id: string; type: string; make: string; model: string; year: nu
 type Listing = { id: string; headline: string; description: string | null; status: ListingStatus; submittedAt: string | null; hostMessage: string | null; verificationDocuments: Evidence[]; media: ListingMedia[]; vehicle: Vehicle & { color: string | null; status: string } };
 const initialHostForm: HostForm = {
   providerType: "BUSINESS", displayName: "", description: "", email: "", phone: "", city: "", province: "",
-  legalName: "", registeredAddress: "", registrationType: "DTI", registrationNumber: "", identityDocumentConsent: false,
+  legalName: data.businessRegistration?.legalName || "", registeredAddress: data.businessRegistration?.registeredAddress || "", registrationType: data.businessRegistration?.registrationType || "DTI", registrationNumber: data.businessRegistration?.registrationNumber || "", identityDocumentConsent: false,
 };
 const hostDocumentOptions = {
   INDIVIDUAL: [["INDIVIDUAL_GOVERNMENT_ID", "Government-issued ID"], ["BIR_CERTIFICATE", "BIR Certificate of Registration"]],
-  BUSINESS: [["BUSINESS_REGISTRATION", "DTI / SEC / CDA registration"], ["BIR_CERTIFICATE", "BIR Certificate of Registration"], ["AUTHORIZED_REPRESENTATIVE_AUTHORITY", "Authorized representative authority"], ["INDIVIDUAL_GOVERNMENT_ID", "Authorized representative government ID"]],
+  BUSINESS: [["BIR_CERTIFICATE", "BIR Certificate of Registration"], ["AUTHORIZED_REPRESENTATIVE_AUTHORITY", "Authorized representative authority"], ["INDIVIDUAL_GOVERNMENT_ID", "Authorized representative government ID"]],
 } as const;
 const listingDocumentOptions = [
   ["VEHICLE_OWNERSHIP_OR_AUTHORITY", "Vehicle ownership / authority"],
@@ -74,9 +74,9 @@ export default function WorkspaceMarketplacePage() {
           providerType: saved.providerType === "INDIVIDUAL" ? "INDIVIDUAL" : "BUSINESS",
           displayName: saved.displayName || "", description: saved.description || "",
           email: saved.email || "", phone: saved.phone || "", city: saved.city || "", province: saved.province || "",
-          legalName: saved.legalName || "", registeredAddress: saved.registeredAddress || "",
-          registrationType: saved.registrationType || (saved.providerType === "INDIVIDUAL" ? "INDIVIDUAL" : "DTI"),
-          registrationNumber: saved.registrationNumber || "",
+          legalName: saved.legalName || data.businessRegistration?.legalName || "", registeredAddress: saved.registeredAddress || data.businessRegistration?.registeredAddress || "",
+          registrationType: saved.registrationType || (saved.providerType === "INDIVIDUAL" ? "INDIVIDUAL" : data.businessRegistration?.registrationType || "DTI"),
+          registrationNumber: saved.registrationNumber || data.businessRegistration?.registrationNumber || "",
           identityDocumentConsent: !!saved.identityDocumentConsentAt,
         });
       } else {
@@ -291,7 +291,7 @@ export default function WorkspaceMarketplacePage() {
       </section>
 
       <section className="roam-panel mt-5">
-        <div className="roam-panel-heading"><div><span className="roam-eyebrow">HOST VERIFICATION</span><h2>Provider documents</h2><p className="roam-guide-description">Upload current records for private review. Government ID upload requires the separate consent above. Insurance must include its expiry date. ROAM does not run automated malware scans on evidence files. Images are decoded and re-encoded; PDFs are stored as uploaded. Review each document before you choose to upload it.</p></div></div>
+        <div className="roam-panel-heading"><div><span className="roam-eyebrow">HOST VERIFICATION</span><h2>Provider documents</h2><p className="roam-guide-description">Business registration evidence is submitted once under Business settings and is reviewed as part of your tenant trust status. Upload the additional Host records below for private review. Government ID upload requires the separate consent above. Insurance must include its expiry date. ROAM does not run automated malware scans on evidence files. Images are decoded and re-encoded; PDFs are stored as uploaded. Review each document before you choose to upload it.</p></div></div>
         {!profile ? <p className="mt-3 text-sm text-slate-500">Save the Host profile first.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">
           {hostDocumentOptions[profile.providerType].map(([type, label]) => <article key={type} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-semibold text-sm">{label}</h3>

@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isMarketplaceListingPublic } from "@/lib/marketplace-host";
-import { marketplaceDateRange, marketplaceInquirySchema } from "@/lib/marketplace-operations";
+import { marketplaceDateRange, marketplaceInquiryNotificationData, marketplaceInquirySchema } from "@/lib/marketplace-operations";
 import { rentalPeriodsForRange, rentalRateForMode } from "@/lib/rental-pricing";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
-import { createAppNotification } from "@/lib/app-notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -136,16 +135,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         },
         select: { id: true, createdAt: true, status: true },
       });
-      return { inquiry: created, tenantId: listing.tenantId, tenantSlug: listing.tenant.slug, listingId: listing.id };
-    });
-    await createAppNotification({
-      tenantId: inquiry.tenantId,
-      audience: "TENANT",
-      type: "MARKETPLACE_INQUIRY",
-      title: "New marketplace rental inquiry",
-      message: parsed.data.requesterName + " sent a rental inquiry for " + parsed.data.startDate + " to " + parsed.data.endDate + ". Reply to the renter from Marketplace operations.",
-      actionUrl: "/workspace/" + encodeURIComponent(inquiry.tenantSlug) + "/marketplace/operations",
-      dedupeKey: "marketplace-inquiry:" + inquiry.inquiry.id,
+      // Keep the Host inbox notice in the same transaction as the inquiry.
+      // If the durable notice cannot be stored, roll back the inquiry rather than
+      // acknowledging a request that the Host may never see.
+      await tx.appNotification.create({
+        data: marketplaceInquiryNotificationData({
+          tenantId: listing.tenantId,
+          tenantSlug: listing.tenant.slug,
+          inquiryId: created.id,
+          requesterName: parsed.data.requesterName,
+          startDate: parsed.data.startDate,
+          endDate: parsed.data.endDate,
+        }),
+      });
+      return { inquiry: created };
     });
     return NextResponse.json({
       inquiry: { id: inquiry.inquiry.id, createdAt: inquiry.inquiry.createdAt, status: inquiry.inquiry.status },

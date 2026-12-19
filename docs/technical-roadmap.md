@@ -98,13 +98,17 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 ### MP-01 — Host Verification and Listing Quality
 **Priority: High**
 
-- Separate preliminary screening from verified Host status.
-- Add role-appropriate identity, business, vehicle authorization/ownership, registration, insurance, and required-document review.
-- Track document expiry, reviewer identity, timestamps, and Host-facing reasons.
-- Add listing image galleries with moderation and upload metadata.
-- Keep identity and verification documents private; expose only approved public listing media.
-- Mask plates and private contact/business data from public pages.
-- Automatically unpublish listings when a Host or vehicle becomes ineligible.
+**Engineering implementation in progress on `feat/mp01-host-verification-evidence-20261219`; not yet deployed or approved for public launch.**
+
+- Added additive Host merchant metadata and a verification-evidence register for individual/business Host identity, business registration/BIR, authorized-representative authority, ownership/authority, LTO CR/OR, insurance and expiry dates.
+- Added a separate recorded identity-document consent (version, timestamp and user ID); drafts can be saved without consent, but identity-document upload and Host prequalification are blocked without it.
+- Added server-side private Blob evidence/media uploads, 4 MB/type/signature checks, tenant/role checks, per-user/IP rate limits, authenticated private downloads, upload/replacement audit events and explicit PENDING/APPROVED/REJECTED/SUPERSEDED review states.
+- Added platform-admin evidence/media review actions, required rejection reasons, reviewer identity/timestamps, Host notification creation/email attempt and publication gates.
+- Added listing gallery moderation and a public media stream that re-checks Host, listing, vehicle, workspace, evidence and image eligibility on each request.
+- Added evidence-aware checks to public catalogue, detail and renter inquiry routes. A legacy PREQUALIFIED status alone no longer grants public visibility or inquiry acceptance.
+- Added a daily expiry-review cron to unpublish listings whose Host, vehicle, workspace, required evidence, insurance or approved media is no longer eligible.
+- Keep public discovery, renter inquiries, booking and payment flags disabled until security, privacy/PIA, legal, commercial, staffed operations and notification reliability gates are approved.
+- Remaining engineering/security checks: production Blob-store access mode and private upload smoke test, malware/content scanning decision, data-retention/deletion/backup enforcement, plate/contact masking review, secure evidence-access audit, and full end-to-end upload/review/expiry tests.
 
 ### MP-02 — Public Marketplace Discovery
 **Priority: High**

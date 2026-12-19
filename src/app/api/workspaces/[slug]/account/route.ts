@@ -108,7 +108,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
       return created;
     });
-    return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your current plan remains active until it is approved." }, { status: 201 });
+    return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your existing subscription assignment remains unchanged until the request is reviewed." }, { status: 201 });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
     if (code === "SUBSCRIPTION_PLAN_UNAVAILABLE") return NextResponse.json({ error: "That plan is not currently available." }, { status: 404 });

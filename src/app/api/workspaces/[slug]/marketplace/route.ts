@@ -160,9 +160,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
               ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId,
               status: "DRAFT", submittedAt: null, reviewedAt: null,
               internalNotes: null, hostMessage: "Your profile details changed. Please review and submit them again.",
-            } : { ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion },
+            } : { ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId },
           })
-        : await tx.marketplaceHostProfile.create({ data: { tenantId: access.tenant.id, ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion } });
+        : await tx.marketplaceHostProfile.create({ data: { tenantId: access.tenant.id, ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId } });
 
       if (identityConsentChanged && !parsed.data.identityDocumentConsent && existing) {
         await tx.marketplaceVerificationDocument.updateMany({

@@ -46,7 +46,9 @@ export function hasVerifiedPaidEntitlement(
   pendingPayment?: PendingPaymentEntitlementState | null,
   now = new Date(),
 ) {
-  if (!subscription || !subscription.tier || subscription.tier === "FREE") return false;
+  if (!subscription || !subscription.tier) return false;
+  const tierRank = subscriptionTierRank[subscription.tier];
+  if (typeof tierRank !== "number" || tierRank <= 0) return false;
   if (subscription.grandfatheredAt) return true;
 
   let status = subscription.status;

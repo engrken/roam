@@ -13,5 +13,5 @@ export default function BecomeAHostPage(){return <MarketplacePublicShell><sectio
    <div><span><ClipboardCheck size={18}/></span><p><b>Staged onboarding</b><small>Submitting Host interest does not approve a listing. Vehicle and provider checks are required before publication.</small></p></div>
    <div><span><BadgeCheck size={18}/></span><p><b>Clear launch requirements</b><small>Commercial terms, host responsibilities, and protection arrangements will be explained before onboarding is finalized.</small></p></div>
   </div><Link className="marketplace-back-link" href="/marketplace">Learn about ROAM Marketplace <ArrowRight size={15}/></Link>
- </div><aside className="marketplace-form-card"><div className="marketplace-form-card-heading"><span className="marketplace-kicker">HOST REGISTRATION</span><h2>Tell us about your vehicle plans.</h2><p>Only a few details to help us understand your interest.</p></div><MarketplaceInterestForm type="HOST"/></aside>
+ </div><aside className="marketplace-form-card"><div className="marketplace-form-card-heading"><span className="marketplace-kicker">HOST REGISTRATION</span><h2>Tell us about your vehicle plans.</h2><p>Only a few details to help us understand your interest.</p></div><MarketplaceInterestForm/></aside>
 </div></section></MarketplacePublicShell>;}

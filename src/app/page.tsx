@@ -127,6 +127,8 @@ export default function Home() {
         <Brand />
         <nav className={`main-nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
           <Link href="/marketplace" onClick={() => setMenuOpen(false)}>Marketplace</Link>
+          <Link href="/marketplace/merchants" onClick={() => setMenuOpen(false)}>Merchant directory</Link>
+          <Link href="/marketplace/redress" onClick={() => setMenuOpen(false)}>Report a concern</Link>
           <Link href="/become-a-host" onClick={() => setMenuOpen(false)}>Become a host</Link>
           <a href="#platform" onClick={() => setMenuOpen(false)}>For operators</a>
           <a href="#plans" onClick={() => setMenuOpen(false)}>Workspace plans</a>
@@ -244,6 +246,6 @@ export default function Home() {
 
     <section className="contact-section" id="contact"><div className="container contact-card"><div className="contact-orbit"/><div className="eyebrow">EXPLORE ROAM</div><h2>Be part of the next way to rent and share vehicles.</h2><p>Explore the marketplace or register as a Host. Rental businesses can start using ROAM Workspace today.</p><div className="home-final-actions"><Link className="btn button button-light" href="/marketplace">Explore Marketplace <ArrowRight size={17}/></Link><Link className="home-final-host-link" href="/become-a-host">I’m interested in hosting <ArrowRight size={15}/></Link></div><span className="contact-note">Public marketplace discovery and booking are not enabled yet.</span></div></section>
 
-    <footer className="site-footer"><div className="container"><div className="footer-main"><div><Brand/><p>Vehicle Rental Marketplace & Operations Platform</p><span className="footer-tagline">Find your ride. Move your world.</span></div><div className="footer-links"><div><b>EXPLORE</b><Link href="/marketplace">Marketplace</Link><Link href="/become-a-host">Become a Host</Link><a href="#platform">For operators</a><a href="#plans">Workspace plans</a><a href="#faq">FAQs</a></div><div><b>INFORMATION</b><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="#contact">Contact</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ROAM. All rights reserved.</span><span>Built for the people who keep things moving.</span></div></div></footer>
+    <footer className="site-footer"><div className="container"><div className="footer-main"><div><Brand/><p>Vehicle Rental Marketplace & Operations Platform</p><span className="footer-tagline">Find your ride. Move your world.</span></div><div className="footer-links"><div><b>EXPLORE</b><Link href="/marketplace">Marketplace</Link><Link href="/marketplace/merchants">Online merchant directory</Link><Link href="/marketplace/redress">Report a concern</Link><Link href="/become-a-host">Become a Host</Link><a href="#platform">For operators</a><a href="#plans">Workspace plans</a><a href="#faq">FAQs</a></div><div><b>INFORMATION</b><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="#contact">Contact</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ROAM. All rights reserved.</span><span>Built for the people who keep things moving.</span></div></div></footer>
   </main>;
 }

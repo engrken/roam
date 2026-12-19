@@ -15,6 +15,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
+  if (process.env.ROAM_MARKETPLACE_REDRESS_ENABLED !== "true") {
+    return NextResponse.json({ error: "Marketplace reporting is not open yet." }, { status: 404 });
+  }
   const body = await request.json().catch(() => null);
   const parsed = marketplaceRedressSubmissionSchema.safeParse(body);
   if (!parsed.success) {

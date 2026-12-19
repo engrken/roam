@@ -52,6 +52,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const canViewHostEvidence = canManageWorkspaceSettings(access.role);
 
   return NextResponse.json({
+    hostOnboardingEnabled: process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED === "true",
     role: access.role,
     workspace: { name: workspace?.name || "", email: workspace?.email || "", phone: workspace?.phone || "" },
     notifications,
@@ -121,6 +122,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (writeBlock) return writeBlock;
   if (!canManageWorkspaceSettings(access.role)) {
     return NextResponse.json({ error: "Only workspace owners and administrators can manage marketplace host details." }, { status: 403 });
+  }
+
+  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
 
   const parsed = marketplaceHostProfileSchema.safeParse(await request.json().catch(() => null));
@@ -221,6 +226,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (writeBlock) return writeBlock;
   if (!canManageWorkspaceSettings(access.role)) {
     return NextResponse.json({ error: "Only workspace owners and administrators can submit the host profile." }, { status: 403 });
+  }
+
+  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
   const body = await request.json().catch(() => null);
   if (body?.action !== "SUBMIT_PROFILE") return NextResponse.json({ error: "Choose a valid marketplace action." }, { status: 400 });

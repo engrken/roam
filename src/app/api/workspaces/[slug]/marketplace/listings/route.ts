@@ -100,6 +100,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You do not have permission to manage marketplace vehicle drafts." }, { status: 403 });
+  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
+  }
 
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";

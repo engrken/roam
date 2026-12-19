@@ -284,7 +284,7 @@ export async function PATCH(request: NextRequest) {
           },
           update: {
             planId: plan.id, tier: plan.tier,
-            status: isFree ? "active" : current?.tier === plan.tier && current.status === "active" && current.currentPeriodEnd !== null && current.currentPeriodEnd > now ? "active" : "manual_review",
+            status: isFree ? "active" : (current !== null && current.tier === plan.tier && current.status === "active" && current.currentPeriodEnd !== null && current.currentPeriodEnd > now ? "active" : "manual_review"),
             grandfatheredAt: null,
             ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : {}),
           },

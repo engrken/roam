@@ -140,7 +140,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       storedBytes = sanitized.buffer;
       storedContentType = sanitized.contentType;
       sanitizedImage = { width: sanitized.width, height: sanitized.height };
-      storedFileName = storedFileName.replace(/\\.[^.]+$/, "") + ".webp";
+      storedFileName = storedFileName.replace(/\.[^.]+$/, "") + ".webp";
     } catch (error) {
       const message = error instanceof MarketplaceImageSanitizationError
         ? error.message

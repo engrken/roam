@@ -49,6 +49,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     }),
   ]);
 
+  const canViewHostEvidence = canManageWorkspaceSettings(access.role);
+
   return NextResponse.json({
     role: access.role,
     workspace: { name: workspace?.name || "", email: workspace?.email || "", phone: workspace?.phone || "" },
@@ -57,26 +59,28 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       id: profile.id, providerType: profile.providerType, displayName: profile.displayName,
       description: profile.description, email: profile.email, phone: profile.phone,
       city: profile.city, province: profile.province, status: profile.status,
-      legalName: profile.legalName, registeredAddress: profile.registeredAddress,
-      registrationType: profile.registrationType, registrationNumber: profile.registrationNumber,
-      identityDocumentConsentAt: profile.identityDocumentConsentAt,
+      legalName: canViewHostEvidence ? profile.legalName : null,
+      registeredAddress: canViewHostEvidence ? profile.registeredAddress : null,
+      registrationType: canViewHostEvidence ? profile.registrationType : null,
+      registrationNumber: canViewHostEvidence ? profile.registrationNumber : null,
+      identityDocumentConsentAt: canViewHostEvidence ? profile.identityDocumentConsentAt : null,
       submittedAt: profile.submittedAt, reviewedAt: profile.reviewedAt,
       hostMessage: profile.hostMessage, createdAt: profile.createdAt, updatedAt: profile.updatedAt,
-      verificationDocuments: profile.verificationDocuments.map((document) => ({
+      verificationDocuments: canViewHostEvidence ? profile.verificationDocuments.map((document) => ({
         id: document.id, documentType: document.documentType, fileName: document.fileName,
         contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
         expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
         reviewedAt: document.reviewedAt, createdAt: document.createdAt,
-      })),
+      })) : [],
       listings: profile.listings.map((listing) => ({
         id: listing.id, headline: listing.headline, description: listing.description,
         status: listing.status, submittedAt: listing.submittedAt, hostMessage: listing.hostMessage,
-        verificationDocuments: listing.verificationDocuments.map((document) => ({
+        verificationDocuments: canViewHostEvidence ? listing.verificationDocuments.map((document) => ({
           id: document.id, documentType: document.documentType, fileName: document.fileName,
           contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
           expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
           reviewedAt: document.reviewedAt, createdAt: document.createdAt,
-        })),
+        })) : [],
         media: listing.media.map((media) => ({ id: media.id, fileName: media.fileName, altText: media.altText, displayOrder: media.displayOrder, status: media.status, reviewNotes: media.reviewNotes, reviewedAt: media.reviewedAt, createdAt: media.createdAt })),
         vehicle: {
           id: listing.vehicle.id, type: listing.vehicle.type, make: listing.vehicle.make,

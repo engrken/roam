@@ -45,7 +45,7 @@ test("scanner accepts only an explicit clean verdict and sends integrity metadat
   let captured;
   const fetcher = async (url, options) => {
     captured = { url, options };
-    return new Response(JSON.stringify({ verdict: "clean", scanId: "scan-123" }), {
+    return new Response(JSON.stringify({ verdict: "clean", scanId: "scan-123", scanCompleted: true, scannerEngine: "ClamAV", signatureVersion: "2026-12-19.1", sha256: require("node:crypto").createHash("sha256").update(Buffer.from("safe-test-document")).digest("hex") }), {
       status: 200,
       headers: { "content-type": "application/json" },
     });
@@ -63,6 +63,8 @@ test("scanner accepts only an explicit clean verdict and sends integrity metadat
   assert.equal(result.verdict, "CLEAN");
   assert.equal(result.scanId, "scan-123");
   assert.equal(result.sha256.length, 64);
+  assert.equal(result.scannerEngine, "ClamAV");
+  assert.equal(result.signatureVersion, "2026-12-19.1");
   assert.equal(captured.url, "https://scanner.example.test/scan");
   assert.equal(captured.options.headers.Authorization, "Bearer test-secret");
   assert.equal(captured.options.headers["X-Content-SHA256"], result.sha256);
@@ -99,7 +101,7 @@ test("unknown, invalid, unavailable and unconfigured scanner results fail closed
     (error) => error instanceof MarketplaceMalwareScanError && error.code === "SCANNER_UNAVAILABLE",
   );
   await assert.rejects(
-    scanMarketplaceEvidence(input, { url: "https://scanner.example.test/scan", token: "test-secret" }, async () => new Response(JSON.stringify({ verdict: "unknown" }), { status: 200 })),
+    scanMarketplaceEvidence(input, { url: "https://scanner.example.test/scan", token: "test-secret" }, async () => new Response(JSON.stringify({ verdict: "unknown", scanCompleted: false, scannerEngine: "ClamAV", signatureVersion: "unknown", sha256: "not-the-upload-hash" }), { status: 200 })),
     (error) => error instanceof MarketplaceMalwareScanError && error.code === "SCANNER_INVALID_RESPONSE",
   );
 });

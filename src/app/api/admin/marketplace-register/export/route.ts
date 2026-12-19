@@ -27,7 +27,7 @@ export async function GET() {
             entityType: true, legalName: true, tradingName: true,
             registrationAuthority: true, registrationNumber: true,
             registeredAddress: true, status: true,
-            documents: { select: { documentType: true, status: true, expiresAt: true } },
+            documents: { select: { documentType: true, status: true } },
           },
         },
         marketplaceHostProfile: {

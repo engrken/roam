@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 export const MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION = "marketplace-sensitive-id-2026-12-19-v1";
+export const MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION = "marketplace-document-upload-unscanned-2026-12-19-v1";
+
+export function isMarketplaceEvidenceUploadAcknowledged(value: unknown) {
+  return value === MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION;
+}
 
 export const marketplaceHostStatusValues = [
   "DRAFT",

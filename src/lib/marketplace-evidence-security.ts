@@ -3,7 +3,6 @@ import sharp from "sharp";
 export const MARKETPLACE_IMAGE_OUTPUT_TYPE = "image/webp" as const;
 export const MARKETPLACE_IMAGE_MAX_INPUT_PIXELS = 40_000_000;
 export const MARKETPLACE_IMAGE_MAX_OUTPUT_BYTES = 4 * 1024 * 1024;
-export const MARKETPLACE_SCANNER_TIMEOUT_MS = 12_000;
 
 export type MarketplaceImageInputType = "image/jpeg" | "image/png" | "image/webp";
 
@@ -14,58 +13,11 @@ export type SanitizedMarketplaceImage = {
   height: number;
 };
 
-export type MarketplaceMalwareScannerConfig = {
-  url?: string;
-  token?: string;
-};
-
-export type MarketplaceMalwareScanResult = {
-  verdict: "CLEAN";
-  scanId: string | null;
-  sha256: string;
-  scannerEngine: string;
-  signatureVersion: string;
-};
-
-export type MarketplaceMalwareScanErrorCode =
-  | "SCANNER_NOT_CONFIGURED"
-  | "SCANNER_URL_INVALID"
-  | "SCANNER_UNAVAILABLE"
-  | "SCANNER_INVALID_RESPONSE"
-  | "MALWARE_DETECTED";
-
-export class MarketplaceMalwareScanError extends Error {
-  readonly code: MarketplaceMalwareScanErrorCode;
-  readonly scanId: string | null;
-
-  constructor(
-    code: MarketplaceMalwareScanErrorCode,
-    message: string,
-    scanId: string | null = null,
-  ) {
-    super(message);
-    this.name = "MarketplaceMalwareScanError";
-    this.code = code;
-    this.scanId = scanId;
-  }
-}
-
 export class MarketplaceImageSanitizationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "MarketplaceImageSanitizationError";
   }
-}
-
-export function getMarketplaceMalwareScannerConfig(): MarketplaceMalwareScannerConfig {
-  return {
-    url: process.env.ROAM_MARKETPLACE_MALWARE_SCANNER_URL?.trim() || undefined,
-    token: process.env.ROAM_MARKETPLACE_MALWARE_SCANNER_TOKEN?.trim() || undefined,
-  };
-}
-
-export function isMarketplaceMalwareScannerConfigured(config = getMarketplaceMalwareScannerConfig()) {
-  return !!config.url && !!config.token;
 }
 
 /**

@@ -145,3 +145,15 @@ test("verified paid plan unlimited limits remain unlimited", () => {
   }, null, now);
   assert.deepEqual(limits, { name: "Enterprise", maxVehicles: null, maxBranches: null, maxStaff: null });
 });
+
+test("unknown subscription tier labels cannot unlock paid resource limits", () => {
+  const subscription = {
+    tier: "UNKNOWN",
+    status: "active",
+    currentPeriodEnd: future,
+    plan: { name: "Unrecognized", maxVehicles: 50, maxBranches: 5, maxStaff: 10 },
+  };
+  assert.equal(hasVerifiedPaidEntitlement(subscription, null, now), false);
+  assert.equal(getEffectivePlanTier(subscription, null, now), "FREE");
+  assert.deepEqual(getEffectivePlanLimits(subscription, null, now), FREE_PLAN_LIMITS);
+});

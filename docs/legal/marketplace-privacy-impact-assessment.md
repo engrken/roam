@@ -5,6 +5,8 @@
 **Scope:** MP-01 Host identity, business registration, vehicle eligibility, insurance evidence and listing photographs  
 **Decision:** Not approved for public Marketplace launch. This draft is not a completed PIA or legal opinion.
 
+**Regulatory update — 19 December 2026:** This working draft must be completed against NPC Circular No. 2026-01 (Updated Guidelines on the Conduct of Privacy Impact Assessment, dated 24 November 2026), not treated as complete merely because it follows an older PIA outline. The DPO/COP and process owner must determine whether the identity-evidence processing falls within the Circular's mandatory-PIA categories, document that determination, and complete its data inventory, lawful-basis mapping, risk/residual-risk treatment, stakeholder input, approval and records requirements. Government-issued IDs/licences and tax returns fall within the DPA definition of sensitive personal information. Do not assume that a standalone consent checkbox settles the lawful-basis question.
+
 ## 1. Processing purpose
 
 ROAM proposes to collect and review minimum Host and vehicle evidence so the platform can assess whether a Host appears authorized to offer a vehicle for rental, whether business/merchant information is available, whether the vehicle has the required registration and authority evidence, and whether insurance evidence is current. ROAM also moderates public listing images and unpublishes a listing when mandatory evidence expires, is rejected, or the Host/vehicle/workspace becomes ineligible.
@@ -75,9 +77,12 @@ The current evidence implementation uses Vercel Blob for file storage and Vercel
 ## 8. Required sign-offs before real evidence collection and public launch
 
 - [ ] ROAM legal operator, business address, support contact and DPO/privacy contact completed and verified.
+- [ ] ROAM's applicable Philippine Trustmark registration and each Host/online merchant's applicable registration status confirmed under DTI DAO 25-12; official certificate, unique security number and OBD reference retained and displayed only as prescribed.
+- [ ] ITA IRR merchant directory and internal redress requirements implemented: prominent public merchant-list link, continuing merchant-status verification, consumer/merchant reporting and tracked response/takedown workflow.
 - [ ] DPO/counsel approves lawful basis for each document category, especially government ID / sensitive personal information.
 - [ ] Counsel confirms ITA/IRR merchant-verification requirements and the required fields/document classes for each Host type.
-- [ ] PIA approved by accountable DPO/privacy owner; residual risks accepted by responsible management.
+- [ ] PIA approved under NPC Circular 2026-01: applicability decision documented; scope and data flows mapped; data inventory, lawful bases, processing lifecycle, recipients/transfers, risk ratings, mitigations and residual-risk acceptance recorded; stakeholders consulted; DPO/COP and process owner review/sign-off and management approval timestamped.
+- [ ] PIA governance established: auditable/version-controlled approval record retained five years from approval; annual review date and material-change review triggers assigned. Confirm the Circular's newspaper publication date and compute the 120-day transitory period from its actual effectivity date.
 - [ ] Private Blob store connected to production, confirmed private, and upload/download/negative-access tests passed.
 - [ ] Malware scanning and safe image-processing control implemented and tested.
 - [ ] Record-specific retention schedule, automated purge/archive and backup expiry implemented.
@@ -85,12 +90,18 @@ The current evidence implementation uses Vercel Blob for file storage and Vercel
 - [ ] Reviewer access policy, audit review, incident response and breach notification procedures tested.
 - [ ] Host Agreement and Renter Booking Terms completed by Philippine counsel; actual fees, payouts, deposits, refunds, insurance and complaints model approved.
 - [ ] End-to-end test from Host submission through evidence review, rejection/resubmission, expiry auto-unpublish and notification retry passed.
-- [ ] Public inquiry notification and staffed Host operations process demonstrated.
+- [ ] Public inquiry notification and staffed Host operations process demonstrated; notification persistence must be atomic with inquiry acceptance and email/operational delivery monitored separately.
+- [ ] Merchant-directory publication method approved by counsel, with no public release of government-ID images, registration documents, or private evidence files; validate the use of a platform communication mechanism and/or official OBD link.
+- [ ] Content-moderation, consumer/merchant redress, listing takedown, appeals and staffed complaint-escalation procedures exercised end to end.
 - [ ] Formal MP-01/MP-02 launch decision recorded; only then may the public marketplace flags be enabled.
 
 ## 9. References for counsel
 
 - Republic Act No. 10173, Data Privacy Act of 2012 — https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
 - Republic Act No. 11967, Internet Transactions Act of 2023 — https://lawphil.net/statutes/repacts/ra2023/ra_11967_2023.html
+- DTI–NPC Joint Administrative Order No. 24-03, IRR of the Internet Transactions Act — https://ecommerce.dti.gov.ph/wp-content/uploads/2024/06/Joint-Administrative-Order-No.-24-03-1.pdf
+- DTI Department Administrative Order No. 25-12, Series of 2025 (mandatory Trustmark registration) — https://trustmark.dti.gov.ph/img/%5BCTC%5D%2BDAO%2BNo.%2B25-12.pdf
+- Philippine Trustmark eligibility/application requirements — https://trustmark.dti.gov.ph/guideline
+- NPC Circular No. 2026-01, Updated Guidelines on the Conduct of Privacy Impact Assessment (24 November 2026) — https://privacy.gov.ph/wp-content/uploads/2026/11/24-Nov-2026-Circular-Updated-Guidelines-on-the-Conduct-of-PIA-newspaper-pub.pdf
 - DTI–NPC Joint Administrative Order No. 24-03, IRR of the Internet Transactions Act — https://ecommerce.dti.gov.ph/wp-content/uploads/2024/06/Joint-Administrative-Order-No.-24-03-1.pdf
 - NPC Circular No. 2023-06, Guidelines on Administrative Fines and Security Measures, as applicable — https://privacy.gov.ph/

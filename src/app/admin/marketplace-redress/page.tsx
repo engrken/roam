@@ -25,6 +25,7 @@ type RedressCase = {
   acknowledgedAt: string | null;
   firstResponseAt: string | null;
   dueAt: string;
+  isOverdue: boolean;
   publicResponse: string | null;
   internalNotes: string | null;
   assignedToEmail: string | null;
@@ -101,6 +102,7 @@ export default function MarketplaceRedressAdminPage() {
     }
   }, [query, filter]);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch the protected redress queue on entry.
   useEffect(() => { void load(); }, [load]);
 
   function updateDraft(id: string, key: keyof Draft, value: string) {
@@ -156,7 +158,7 @@ export default function MarketplaceRedressAdminPage() {
   }
 
   const openCount = cases.filter(row => !terminal(row.status)).length;
-  const overdueCount = cases.filter(row => !terminal(row.status) && new Date(row.dueAt).getTime() < Date.now()).length;
+  const overdueCount = cases.filter(row => row.isOverdue).length;
 
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-8 text-slate-100 sm:px-7">
@@ -190,7 +192,7 @@ export default function MarketplaceRedressAdminPage() {
         : cases.length ? <div className="mt-5 space-y-4">
           {cases.map(row => {
             const draft = drafts[row.id];
-            const isOverdue = !terminal(row.status) && new Date(row.dueAt).getTime() < Date.now();
+            const isOverdue = row.isOverdue;
             return <article key={row.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

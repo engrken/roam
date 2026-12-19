@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isTenantBusinessVerified } from "@/lib/tenant-business-verification";
 
 export const MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION = "marketplace-sensitive-id-2026-12-19-v1";
 export const MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION = "marketplace-document-upload-unscanned-2026-12-19-v1";
@@ -164,7 +165,10 @@ export function isMarketplaceListingPublic(input: {
   hostStatus: string;
   vehicleStatus: string;
   tenantStatus: string;
-  tenantBusinessVerificationStatus?: string | null;
+  tenantBusinessProfile?: {
+    status?: string | null;
+    documents?: MarketplaceEvidence[];
+  } | null;
   host: {
     providerType: string;
     legalName?: string | null;
@@ -181,7 +185,7 @@ export function isMarketplaceListingPublic(input: {
   if (!input.publicEnabled || !input.isPublished || input.listingStatus !== "PREQUALIFIED"
     || input.hostStatus !== "PREQUALIFIED" || input.vehicleStatus !== "AVAILABLE"
     || !["ACTIVE", "TRIAL"].includes(input.tenantStatus)) return false;
-  if (input.host.providerType === "BUSINESS" && input.tenantBusinessVerificationStatus !== "VERIFIED") return false;
+  if (input.host.providerType === "BUSINESS" && !isTenantBusinessVerified(input.tenantBusinessProfile || {})) return false;
   return marketplaceHostVerificationIssues({
     ...input.host, documents: input.host.documents, now: input.now,
   }).length === 0

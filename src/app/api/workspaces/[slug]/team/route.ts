@@ -10,6 +10,15 @@ import { getEffectivePlanLimits, getEffectivePlanTier, hasMinimumPlanTier, isPla
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function teamFeatureUnavailable() {
+  return NextResponse.json({
+    error: "Team management is available on the Business plan and above after payment verification. Upgrade your workspace to continue.",
+    code: "FEATURE_NOT_AVAILABLE",
+    feature: "TEAM_MANAGEMENT",
+    minimumTier: "BUSINESS",
+  }, { status: 403 });
+}
+
 function allowedRoles(actorRole: string) {
   return actorRole === "OWNER" ? ["ADMIN", "MANAGER", "STAFF"] : ["MANAGER", "STAFF"];
 }
@@ -18,7 +27,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 404 });
-  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return NextResponse.json({ error: "Team management is available on the Business plan and above. Upgrade your workspace to continue." }, { status: 403 });
+  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return teamFeatureUnavailable();
   if (!canManageTeam(access.role)) return NextResponse.json({ error: "Only workspace owners and admins can manage team access." }, { status: 403 });
 
   const [memberships, subscription, invitations] = await Promise.all([
@@ -60,7 +69,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return NextResponse.json({ error: "Team management is available on the Business plan and above. Upgrade your workspace to continue." }, { status: 403 });
+  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return teamFeatureUnavailable();
   if (!canManageTeam(access.role)) return NextResponse.json({ error: "Only workspace owners and admins can add team members." }, { status: 403 });
 
   const body = await request.json().catch(() => null);
@@ -153,7 +162,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if ("errorCode" in result) {
       if (result.errorCode === "TEAM_PLAN_REQUIRED") {
-        return NextResponse.json({ error: "Team management is available on the Business plan and above after payment verification. Upgrade your workspace to continue." }, { status: 403 });
+        return teamFeatureUnavailable();
       }
       if (result.errorCode === "ALREADY_MEMBER") return NextResponse.json({ error: "That user is already a member of this workspace." }, { status: 409 });
       if (result.errorCode === "INVITATION_EXISTS") return NextResponse.json({ error: "A valid invitation has already been sent to this email." }, { status: 409 });
@@ -200,7 +209,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return NextResponse.json({ error: "Team management is available on the Business plan and above. Upgrade your workspace to continue." }, { status: 403 });
+  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return teamFeatureUnavailable();
   if (!canManageTeam(access.role)) return NextResponse.json({ error: "Only workspace owners and admins can change team roles." }, { status: 403 });
 
   const body = await request.json().catch(() => null);
@@ -234,7 +243,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return NextResponse.json({ error: "Team management is available on the Business plan and above. Upgrade your workspace to continue." }, { status: 403 });
+  if (!await hasWorkspaceTier(access.tenant.id, "BUSINESS")) return teamFeatureUnavailable();
   if (!canManageTeam(access.role)) return NextResponse.json({ error: "Only workspace owners and admins can remove team members." }, { status: 403 });
 
   const invitationId = request.nextUrl.searchParams.get("invitationId") || "";

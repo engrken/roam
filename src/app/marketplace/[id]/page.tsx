@@ -26,7 +26,14 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
     },
     select: {
       id: true, headline: true, description: true, isPublished: true, status: true,
-      hostProfile: { select: { status: true, displayName: true, city: true, province: true } },
+      hostProfile: { select: {
+        status: true, providerType: true, displayName: true, city: true, province: true,
+        legalName: true, registeredAddress: true, registrationType: true, registrationNumber: true,
+        identityDocumentConsentAt: true,
+        verificationDocuments: { where: { listingId: null }, select: { documentType: true, status: true, expiresAt: true } },
+      } },
+      verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
+      media: { where: { status: "APPROVED" }, orderBy: { displayOrder: "asc" }, select: { id: true, altText: true, displayOrder: true } },
       vehicle: { select: { status: true, type: true, make: true, model: true, year: true, dailyRate: true, selfDriveEnabled: true, withDriverEnabled: true, withDriverDailyRate: true,
         hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true,
         deliveryAvailable: true, deliveryFee: true, includedKmPerDay: true, excessMileageRate: true, overtimeGraceMinutes: true,
@@ -38,6 +45,17 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
     publicEnabled, isPublished: listing.isPublished, listingStatus: listing.status,
     hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
     tenantStatus: listing.tenant.status,
+    host: {
+      providerType: listing.hostProfile.providerType,
+      legalName: listing.hostProfile.legalName,
+      registeredAddress: listing.hostProfile.registeredAddress,
+      registrationType: listing.hostProfile.registrationType,
+      registrationNumber: listing.hostProfile.registrationNumber,
+      identityDocumentConsentAt: listing.hostProfile.identityDocumentConsentAt,
+      documents: listing.hostProfile.verificationDocuments,
+    },
+    listingDocuments: listing.verificationDocuments,
+    approvedMediaCount: listing.media.length,
   })) notFound();
 
   const rentalVehicle = {
@@ -63,7 +81,9 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
         <Link href="/marketplace" className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-800"><ArrowLeft size={15}/> Back to vehicles</Link>
         <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_.85fr]">
           <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-            <div className="flex min-h-72 items-center justify-center bg-gradient-to-br from-slate-950 to-slate-700 text-cyan-200"><CarFront size={92}/></div>
+            {listing.media.length ? <div className="grid gap-1 bg-slate-950 sm:grid-cols-2">
+              {listing.media.map((media) => <img key={media.id} src={`/api/marketplace/media/${encodeURIComponent(media.id)}`} alt={media.altText || listing.headline} className="h-64 w-full object-cover" loading="lazy"/>)}
+            </div> : <div className="flex min-h-72 items-center justify-center bg-gradient-to-br from-slate-950 to-slate-700 text-cyan-200"><CarFront size={92}/></div>}
             <div className="p-7"><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">{listing.vehicle.type.replaceAll("_"," ")}</p><h1 className="mt-2 text-3xl font-bold text-slate-950">{listing.headline}</h1><p className="mt-2 text-base text-slate-600">{listing.vehicle.make} {listing.vehicle.model} {listing.vehicle.year || ""}</p>
               {listing.description && <p className="mt-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">{listing.description}</p>}
               <div className="mt-7 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 text-sm text-slate-600">

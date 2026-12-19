@@ -153,3 +153,11 @@ The same branch adds per-document retention metadata (`retentionDueAt`, `legalHo
 **Vendor inventory:** a new working processor/subprocessor register records the observed Vercel platform/Blob connection and Neon Postgres region and identifies SMTP, browser-push and domain/email-routing vendors as unverified. Public provider DPA materials are not proof that an applicable agreement has been executed by the ROAM legal operator. The vendor register, role assessment, subprocessor list, international-transfer analysis, backup/deletion commitments and contractual approvals remain open.
 
 **Release state:** branch-only implementation, not merged or deployed. Prisma migration and end-to-end deletion tests still require CI/isolated validation. No retention periods have been assigned. No Production migration or real document collection is approved by this update.
+
+### Temporary intake pause — Production operating control
+
+As of 19 December 2026, the Production values for `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED` and `ROAM_MARKETPLACE_REDRESS_ENABLED` have been set to `false`, and a redeployment of the existing `main` commit applies those values. The public reporting page is verified to show a closed-intake notice and no report form. The Host evidence/business-registration APIs in the existing main release are gated by the onboarding flag. The development branch additionally gates its new tenant-level first-time and resubmission evidence paths; ordinary workspace creation remains available without collecting business-registration information while the flag is off.
+
+The public **Host-interest form remains separate** and still collects contact details such as name, email, city/area and phone. That low-volume interest workflow is still personal-data processing and needs its own approved purpose/lawful basis, notice, contact channel, retention rule and access workflow. The current pause does not eliminate those obligations.
+
+Existing submitted evidence may remain accessible to authorized reviewers. Pausing intake does not erase previously collected information, close data-subject rights requests, or replace incident/breach handling and retention duties. Reopening either intake flag requires documented PIA/DPO/PIC and operational approval.

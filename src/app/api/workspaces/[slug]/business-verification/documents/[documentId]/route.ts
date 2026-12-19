@@ -16,9 +16,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   }
   const document = await prisma.tenantBusinessDocument.findFirst({
     where: { id: documentId, tenantId: access.tenant.id },
-    select: { pathname: true, fileName: true, contentType: true, documentType: true },
+    select: { pathname: true, fileName: true, contentType: true, documentType: true, status: true },
   });
   if (!document) return NextResponse.json({ error: "Business verification document not found." }, { status: 404 });
+  if (document.status === "DELETING") return NextResponse.json({ error: "This private file is being deleted under its retention schedule." }, { status: 423 });
   if (!document.pathname) return NextResponse.json({ error: "This private file has been deleted under its retention schedule." }, { status: 410 });
   const privateStoreId = getMarketplacePrivateBlobStoreId();
   if (!privateStoreId) return NextResponse.json({ error: "Private business-document storage is not connected." }, { status: 503 });

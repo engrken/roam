@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
-import { isMarketplaceReviewStatus } from "@/lib/marketplace-host";
+import {
+  isMarketplaceReviewStatus,
+  marketplaceHostVerificationIssues,
+  marketplaceListingVerificationIssues,
+} from "@/lib/marketplace-host";
 import {
   createMarketplaceHostNotification,
   deliverMarketplaceHostNotification,
@@ -36,6 +40,7 @@ export async function GET(request: NextRequest) {
     orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
     take: 200,
     include: {
+      verificationDocuments: { where: { listingId: null }, orderBy: { createdAt: "desc" } },
       tenant: {
         select: {
           id: true, name: true, slug: true, email: true, phone: true,
@@ -51,6 +56,8 @@ export async function GET(request: NextRequest) {
         where: { status: { not: "DRAFT" } },
         orderBy: { createdAt: "desc" },
         include: {
+          verificationDocuments: { orderBy: { createdAt: "desc" } },
+          media: { orderBy: { displayOrder: "asc" } },
           vehicle: {
             select: { id: true, type: true, make: true, model: true, year: true, dailyRate: true, status: true, branch: { select: { name: true } } },
           },
@@ -64,7 +71,16 @@ export async function GET(request: NextRequest) {
     displayName: profile.displayName, description: profile.description, email: profile.email,
     phone: profile.phone, city: profile.city, province: profile.province,
     status: profile.status, submittedAt: profile.submittedAt, reviewedAt: profile.reviewedAt,
+    legalName: profile.legalName, registeredAddress: profile.registeredAddress,
+    registrationType: profile.registrationType, registrationNumber: profile.registrationNumber,
+    identityDocumentConsentAt: profile.identityDocumentConsentAt,
     internalNotes: profile.internalNotes, hostMessage: profile.hostMessage, createdAt: profile.createdAt,
+    verificationDocuments: profile.verificationDocuments.map((document) => ({
+      id: document.id, documentType: document.documentType, fileName: document.fileName,
+      contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
+      expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
+      reviewedAt: document.reviewedAt, createdAt: document.createdAt,
+    })),
     tenant: {
       id: profile.tenant.id, name: profile.tenant.name, slug: profile.tenant.slug,
       email: profile.tenant.email, phone: profile.tenant.phone,
@@ -78,6 +94,17 @@ export async function GET(request: NextRequest) {
       id: listing.id, headline: listing.headline, description: listing.description,
       status: listing.status, isPublished: listing.isPublished, submittedAt: listing.submittedAt, reviewedAt: listing.reviewedAt,
       internalNotes: listing.internalNotes, hostMessage: listing.hostMessage,
+      verificationDocuments: listing.verificationDocuments.map((document) => ({
+        id: document.id, documentType: document.documentType, fileName: document.fileName,
+        contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
+        expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
+        reviewedAt: document.reviewedAt, createdAt: document.createdAt,
+      })),
+      media: listing.media.map((media) => ({
+        id: media.id, fileName: media.fileName, contentType: media.contentType, size: media.size,
+        altText: media.altText, displayOrder: media.displayOrder, status: media.status,
+        reviewNotes: media.reviewNotes, reviewedAt: media.reviewedAt, createdAt: media.createdAt,
+      })),
       vehicle: {
         id: listing.vehicle.id, type: listing.vehicle.type, make: listing.vehicle.make,
         model: listing.vehicle.model, year: listing.vehicle.year,

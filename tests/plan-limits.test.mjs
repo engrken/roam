@@ -59,6 +59,9 @@ test("an active paid subscription grants entitlement only through its paid perio
   assert.equal(hasVerifiedPaidEntitlement({
     tier: "PRO", status: "active", currentPeriodEnd: past,
   }, null, now), false);
+  assert.equal(hasVerifiedPaidEntitlement({
+    tier: "PRO", status: "active", currentPeriodEnd: null,
+  }, null, now), false);
 });
 
 test("manual review and first-time pending payments do not grant paid entitlement", () => {

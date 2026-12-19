@@ -20,7 +20,11 @@ The two surfaces have separate commercial boundaries. Workspace subscriptions ar
 
 Existing implementation includes multi-tenant workspaces; Owner/Admin/Manager/Staff roles; fleet, branch, customer and booking management; flexible rental pricing; public customer booking pages; private payment proof submission and manual verification; financial analytics; maintenance and service records; Host interest capture; private Host/listing drafts; preliminary admin review; marketplace inquiries, availability blocks, quotation snapshots, and notification/audit foundations.
 
-The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. The former public renter early-access form has been retired, its route redirects to the Marketplace, and the public lead API now accepts Host registrations only. Previously submitted renter-interest records are preserved for authorized administration and remain subject to the Privacy Policy. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
+The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. Host profile onboarding, vehicle listing writes and evidence uploads are separately controlled by `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED`; this flag must remain false until lawful-basis/PIA approval, private storage, malware scanning and safe processing are verified. Shipping the code to Production does not imply permission to collect evidence or activate the Marketplace. The former public renter early-access form has been retired, its route redirects to the Marketplace, and the public lead API now accepts Host registrations only. Previously submitted renter-interest records are preserved for authorized administration and remain subject to the Privacy Policy. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
+
+A Philippine Marketplace compliance review identified launch gates under the ITA IRR JAO 24-03: a prominent and continuously verified register of all online merchants registered under the platform, complete merchant information and a working consumer-to-merchant communication path, plus an effective consumer/merchant internal redress process. Trustmark status must not be simplified to mandatory or voluntary without checking the current implementation: DAO 25-07 contains voluntary wording, DAO 25-12 contains mandatory wording, and the live DTI FAQ itself gives conflicting answers. A 19 December 2026 media report says DTI paused new applications, but an official DTI suspension advisory has not been independently verified. Obtain written DTI/counsel confirmation and never display a Trustmark badge without an issued, verifiable certificate.
+
+The PIA work must follow NPC Circular 2026-01's risk-based Section 4 trigger model (including the limited under-100-personnel exception for sensitive-personal-information processing where that processing is not inherent/central to the PIC's principal activity), not assume every processing activity has an identical mandatory PIA obligation. The new working assessment records the triggers but is unsigned and not approved. The detailed requirement-to-evidence matrix is `docs/legal/marketplace-launch-compliance-matrix.md`. These remain launch gates, not post-launch polish.
 
 ## Subscription and entitlement policy
 
@@ -98,13 +102,26 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 ### MP-01 — Host Verification and Listing Quality
 **Priority: High**
 
-- Separate preliminary screening from verified Host status.
-- Add role-appropriate identity, business, vehicle authorization/ownership, registration, insurance, and required-document review.
-- Track document expiry, reviewer identity, timestamps, and Host-facing reasons.
-- Add listing image galleries with moderation and upload metadata.
-- Keep identity and verification documents private; expose only approved public listing media.
-- Mask plates and private contact/business data from public pages.
-- Automatically unpublish listings when a Host or vehicle becomes ineligible.
+**Engineering implementation in progress on `feat/mp01-host-verification-evidence-20261219`; not yet deployed or approved for public launch.**
+
+- Added additive Host merchant metadata and a verification-evidence register for individual/business Host identity, business registration/BIR, authorized-representative authority, ownership/authority, LTO CR/OR, insurance and expiry dates.
+- Added a separate recorded identity-document consent (version, timestamp and user ID); drafts can be saved without consent, but identity-document upload and Host prequalification are blocked without it.
+- Added server-side private Blob evidence/media uploads, 4 MB/type/signature checks, tenant/role checks, per-user/IP rate limits, authenticated private downloads, upload/replacement audit events and explicit PENDING/APPROVED/REJECTED/SUPERSEDED review states.
+- Added platform-admin evidence/media review actions, required rejection reasons, reviewer identity/timestamps, Host notification creation/email attempt and publication gates.
+- Added listing gallery moderation and a public media stream that re-checks Host, listing, vehicle, workspace, evidence and image eligibility on each request.
+- Added evidence-aware checks to public catalogue, detail and renter inquiry routes. A legacy PREQUALIFIED status alone no longer grants public visibility or inquiry acceptance.
+- Added a daily expiry-review cron to unpublish listings whose Host, vehicle, workspace, required evidence, insurance or approved media is no longer eligible.
+- The renter-inquiry route now prepares a tenant-scoped, deduplicated Host inbox notice and inserts it inside the same database transaction as the inquiry. If the durable notice cannot be inserted, the inquiry is rolled back rather than acknowledged without a Host alert. Unit regression coverage is included.
+- Added an online-merchant directory at `/marketplace/merchants`, linked prominently from the public homepage and Marketplace navigation. It lists only active-workspace Hosts with PREQUALIFIED status and current approved Host evidence, and does not expose ID images, private documents, email addresses, or phone numbers. Its separate `ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED` flag defaults to false pending DTI/counsel approval of the exact directory scope and communication/OBD approach.
+- Added public `/marketplace/redress` report intake and reference-plus-filing-email status lookup, including a privacy-notice acknowledgement, rate limits, no public file attachments, and safety-concern prioritization. The public page and POST endpoint are independently gated by `ROAM_MARKETPLACE_REDRESS_ENABLED`, default false, until the support channel, staffing, privacy and response arrangements are operationally accepted.
+- Added the `MarketplaceRedressCase` model and additive migration, a restricted platform-admin queue, auditable case status transitions, reporter-facing responses, internal notes, assignment, seven-calendar-day follow-up timestamps, and admin email alerts with delivery status and manual retry.
+- Administrator alerts are delivered to the existing `ROAM_ADMIN_EMAILS` allowlist. Email alerts omit reporter contact and report contents; staff must open the authenticated queue. SMTP failure is persisted and remains retryable; report intake itself remains durable.
+- Keep public discovery, renter inquiries, booking and payment flags disabled until Trustmark, merchant directory, redress, security, privacy/PIA, legal, commercial, staffed operations and notification reliability gates are approved.
+- Remaining engineering/security checks: production Blob-store connection and private upload/download/negative-access tests, malware/content scanning, data-retention/deletion/backup enforcement, plate/contact masking, secure evidence-access audit, and full end-to-end upload/review/expiry tests.
+- Remaining merchant-directory launch work: reconcile all covered online merchants (not only PREQUALIFIED Host profiles), confirm DTI registration/Trustmark evidence, obtain counsel approval for the public field set and communication mechanism/OBD alternative, and exercise ongoing status updates/suspension. Keep directory publication disabled until approved.
+- Remaining redress launch work: configure and verify `ROAM_ADMIN_EMAILS`/SMTP, exercise failed-alert retry and status lookup, establish staffed triage and escalation, publish actual support/privacy contacts and response expectations, and test report-to-resolution within the applicable seven-calendar-day internal-redress framework. Takedown, appeal and evidence-handling procedures still need operational acceptance. Keep `ROAM_MARKETPLACE_REDRESS_ENABLED` false until these conditions have been met.
+- Trustmark operations still need verification for ROAM as a platform and for each Host as an applicable online merchant. Store verified certificate/security/OBD references and implement authentic, legally reviewed disclosure; do not simulate or self-issue a Trustmark.
+- Update and obtain PIA approval under NPC Circular 2026-01, including DPO/COP/process-owner sign-off, residual-risk acceptance, versioned audit record and annual/material-change review schedule.
 
 ### MP-02 — Public Marketplace Discovery
 **Priority: High**
@@ -114,8 +131,11 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Add sorting, pagination, SEO metadata, city/category landing pages, and responsive listing cards.
 - Complete public listing detail pages with photos, rates, deposits, usage policies, Host profile, and pickup area.
 - Add inquiry abuse prevention, rate limits, verified contact where appropriate, deduplication, and durable Host notifications.
+- Complete the public online-merchant directory linked prominently from the Marketplace homepage, reconcile all covered registered merchants, refresh and verify merchant status, and approve the public-field/OBD/contact-mechanism approach. Protect identity images, registration files and private contact data.
+- Complete operational rollout of the consumer/merchant redress channel: staffed triage, acknowledgement, response status, investigation, takedown/appeal, audit history, SLA monitoring, email alert reliability and escalation.
+- Implement content-monitoring policies and a proactive moderation/takedown process; expiry auto-unpublish alone is not sufficient legal-content monitoring.
 
-**Launch gates:** Public publication requires approved listing moderation, Host eligibility, privacy review, and complete Terms/Host agreement. Public inquiry submission requires abuse prevention, notification delivery/retry, and a staffed Host operations process. Keep both public marketplace flags disabled until separately approved.
+**Launch gates:** Public publication requires applicable Trustmark registrations, compliant merchant disclosures/directory, operational redress, approved listing moderation, Host eligibility, NPC Circular 2026-01-aligned privacy/PIA review, and complete Terms/Host agreement. Public inquiry submission requires abuse prevention, atomic durable Host inbox notification, measured email/operations delivery, and a staffed Host response process. Keep both public marketplace flags disabled until separately approved.
 
 ### MP-03 — Transactional Booking Engine
 **Priority: High; depends on MP-01 and MP-02**

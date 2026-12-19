@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageFleet, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { canEditMarketplaceStatus, canSubmitMarketplaceListing, marketplaceListingSchema } from "@/lib/marketplace-host";
+import { canEditMarketplaceStatus, canSubmitMarketplaceListing, marketplaceListingSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +14,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You do not have permission to manage marketplace vehicle drafts." }, { status: 403 });
+
+  if (!isMarketplaceHostOnboardingEnabled()) {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
+  }
 
   const body = await request.json().catch(() => null);
   if (body?.action === "SUBMIT_LISTING") {
@@ -96,6 +100,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You do not have permission to manage marketplace vehicle drafts." }, { status: 403 });
+  if (!isMarketplaceHostOnboardingEnabled()) {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
+  }
 
   const body = await request.json().catch(() => null);
   const id = typeof body?.id === "string" ? body.id.trim() : "";

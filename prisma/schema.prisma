@@ -107,6 +107,26 @@ enum MarketplaceHostEmailStatus {
   FAILED
 }
 
+enum MarketplaceVerificationDocumentType {
+  INDIVIDUAL_GOVERNMENT_ID
+  BUSINESS_REGISTRATION
+  BIR_CERTIFICATE
+  AUTHORIZED_REPRESENTATIVE_AUTHORITY
+  VEHICLE_OWNERSHIP_OR_AUTHORITY
+  LTO_CERTIFICATE_OF_REGISTRATION
+  LTO_OFFICIAL_RECEIPT
+  RENTAL_INSURANCE
+  LOCAL_PERMIT
+  OTHER
+}
+
+enum MarketplaceEvidenceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
 model Tenant {
   id           String       @id @default(cuid())
   name         String
@@ -143,6 +163,8 @@ model Tenant {
   subscriptionPaymentSubmissions SubscriptionPaymentSubmission[]
   marketplaceHostProfile MarketplaceHostProfile?
   marketplaceListings MarketplaceListing[]
+  marketplaceVerificationDocuments MarketplaceVerificationDocument[]
+  marketplaceListingMedia MarketplaceListingMedia[]
   marketplaceRentalQuotes MarketplaceRentalQuote[]
   marketplaceHostNotifications MarketplaceHostNotification[]
   appNotifications AppNotification[]
@@ -783,6 +805,13 @@ model MarketplaceHostProfile {
   phone         String?
   city          String
   province      String?
+  legalName     String?
+  registeredAddress String? @db.Text
+  registrationType String?
+  registrationNumber String?
+  identityDocumentConsentAt DateTime?
+  identityDocumentConsentVersion String?
+  identityDocumentConsentByUserId String?
   status        MarketplaceHostStatus @default(DRAFT)
   submittedAt   DateTime?
   reviewedAt    DateTime?
@@ -792,6 +821,7 @@ model MarketplaceHostProfile {
   updatedAt     DateTime             @updatedAt
   tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   listings      MarketplaceListing[]
+  verificationDocuments MarketplaceVerificationDocument[]
   @@unique([id, tenantId])
   @@index([status, submittedAt])
 }
@@ -816,6 +846,8 @@ model MarketplaceListing {
   vehicle       Vehicle                  @relation(fields: [vehicleId, tenantId], references: [id, tenantId], onDelete: Cascade)
   availabilityBlocks MarketplaceAvailabilityBlock[]
   bookingInquiries MarketplaceBookingInquiry[]
+  verificationDocuments MarketplaceVerificationDocument[]
+  media MarketplaceListingMedia[]
   @@unique([vehicleId, tenantId])
   @@unique([id, tenantId])
   @@index([tenantId, status, createdAt])
@@ -873,6 +905,56 @@ model MarketplaceBookingInquiry {
   @@index([tenantId, status, createdAt])
   @@index([listingId, startAt, endAt])
   @@index([listingId, requesterEmail, createdAt])
+}
+
+model MarketplaceVerificationDocument {
+  id             String                           @id @default(cuid())
+  tenantId       String
+  hostProfileId  String
+  listingId      String?
+  documentType   MarketplaceVerificationDocumentType
+  pathname       String                           @unique
+  fileName       String
+  contentType    String
+  size           Int
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+  status         MarketplaceEvidenceStatus        @default(PENDING)
+  reviewNotes    String?                          @db.Text
+  reviewedAt     DateTime?
+  reviewedByUserId String?
+  uploadedByUserId String
+  createdAt      DateTime                         @default(now())
+  updatedAt      DateTime                         @updatedAt
+  tenant         Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  hostProfile    MarketplaceHostProfile           @relation(fields: [hostProfileId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  listing        MarketplaceListing?              @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  @@index([tenantId, hostProfileId, documentType, status])
+  @@index([tenantId, listingId, documentType, status])
+  @@index([status, expiresAt])
+}
+
+model MarketplaceListingMedia {
+  id             String                    @id @default(cuid())
+  tenantId       String
+  listingId      String
+  pathname       String                    @unique
+  fileName       String
+  contentType    String
+  size           Int
+  altText        String?                   @db.VarChar(250)
+  displayOrder   Int                       @default(0)
+  status         MarketplaceEvidenceStatus @default(PENDING)
+  reviewNotes    String?                   @db.Text
+  reviewedAt     DateTime?
+  reviewedByUserId String?
+  uploadedByUserId String
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  tenant         Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  listing        MarketplaceListing       @relation(fields: [listingId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  @@index([tenantId, listingId, status, displayOrder])
+  @@index([status, createdAt])
 }
 
 model MarketplaceHostNotification {
@@ -944,6 +1026,54 @@ enum AppNotificationAudience {
   CLIENT
 }
 
+enum MarketplaceRedressReporterType {
+  CONSUMER
+  MERCHANT
+  OTHER
+}
+
+enum MarketplaceRedressCategory {
+  LISTING_MISREPRESENTATION
+  UNLAWFUL_CONTENT
+  SAFETY_CONCERN
+  HOST_BEHAVIOR
+  PRIVACY_CONCERN
+  PAYMENT_OR_REFUND
+  DISCRIMINATION
+  ACCOUNT_ABUSE
+  OTHER
+}
+
+enum MarketplaceRedressSubjectType {
+  LISTING
+  HOST
+  USER
+  CONTENT
+  TRANSACTION
+  OTHER
+}
+
+enum MarketplaceRedressStatus {
+  NEW
+  ACKNOWLEDGED
+  IN_REVIEW
+  ACTION_TAKEN
+  NO_ACTION
+  CLOSED
+}
+
+enum MarketplaceRedressPriority {
+  NORMAL
+  URGENT
+}
+
+enum MarketplaceRedressAlertStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
 model AppNotification {
   id                    String                  @id @default(cuid())
   tenantId              String
@@ -965,4 +1095,40 @@ model AppNotification {
   @@index([tenantId, audience, acknowledgedAt, createdAt])
   @@index([bookingId, audience, createdAt])
   @@index([bookingId, audience, acknowledgedAt, createdAt])
+}
+
+
+model MarketplaceRedressCase {
+  id                         String                        @id @default(cuid())
+  reference                  String                        @unique @db.VarChar(32)
+  reporterType               MarketplaceRedressReporterType
+  reporterName               String                        @db.VarChar(120)
+  reporterEmail              String                        @db.VarChar(254)
+  reporterPhone              String?                       @db.VarChar(40)
+  category                   MarketplaceRedressCategory
+  subjectType                MarketplaceRedressSubjectType
+  subjectReference            String?                       @db.VarChar(160)
+  details                    String                        @db.Text
+  status                     MarketplaceRedressStatus      @default(NEW)
+  priority                   MarketplaceRedressPriority    @default(NORMAL)
+  adminAlertStatus           MarketplaceRedressAlertStatus  @default(PENDING)
+  adminAlertAttempts         Int                             @default(0)
+  adminAlertSentAt           DateTime?
+  adminAlertError            String?                         @db.Text
+  privacyNoticeVersion       String                        @db.VarChar(80)
+  privacyNoticeAcknowledgedAt DateTime
+  acknowledgedAt             DateTime?
+  firstResponseAt            DateTime?
+  dueAt                      DateTime
+  publicResponse             String?                       @db.Text
+  internalNotes              String?                       @db.Text
+  assignedToEmail            String?                       @db.VarChar(254)
+  resolvedAt                 DateTime?
+  closedAt                   DateTime?
+  createdAt                  DateTime                      @default(now())
+  updatedAt                  DateTime                      @updatedAt
+
+  @@index([status, priority, createdAt])
+  @@index([status, dueAt])
+  @@index([reporterEmail, reference])
 }

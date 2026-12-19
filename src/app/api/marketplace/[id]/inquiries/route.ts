@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isMarketplaceListingPublic } from "@/lib/marketplace-host";
-import { marketplaceDateRange, marketplaceInquirySchema } from "@/lib/marketplace-operations";
+import { marketplaceDateRange, marketplaceInquiryNotificationData, marketplaceInquirySchema } from "@/lib/marketplace-operations";
 import { rentalPeriodsForRange, rentalRateForMode } from "@/lib/rental-pricing";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request-ip";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +22,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const parsed = marketplaceInquirySchema.safeParse({ ...body, listingId: id });
   if (!parsed.success) return NextResponse.json({ error: "Complete your contact details, rental dates, and contact permission." }, { status: 400 });
 
+  const clientIp = getClientIp(request.headers);
+  const [ipAllowed, emailAllowed] = await Promise.all([
+    consumeRateLimit("marketplace-inquiry-ip", clientIp, 8, 60 * 60 * 1000),
+    consumeRateLimit("marketplace-inquiry-email", parsed.data.requesterEmail, 3, 24 * 60 * 60 * 1000),
+  ]);
+  if (!ipAllowed || !emailAllowed) {
+    return NextResponse.json({ error: "Too many marketplace inquiries. Please try again later." }, { status: 429 });
+  }
+
   const range = marketplaceDateRange(parsed.data.startDate, parsed.data.endDate, parsed.data.startTime, parsed.data.endTime);
   if (!range || range.startAt <= new Date() || parsed.data.startDate < todayInManila()) {
     return NextResponse.json({ error: "Choose a future date range of up to 30 days." }, { status: 400 });
@@ -36,8 +47,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         },
         select: {
           id: true, tenantId: true, status: true, isPublished: true,
-          hostProfile: { select: { status: true } },
-          tenant: { select: { status: true } },
+          hostProfile: {
+            select: {
+              status: true, providerType: true, legalName: true, registeredAddress: true,
+              registrationType: true, registrationNumber: true, identityDocumentConsentAt: true,
+              verificationDocuments: { where: { listingId: null }, select: { documentType: true, status: true, expiresAt: true } },
+            },
+          },
+          verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
+          media: { where: { status: "APPROVED" }, select: { id: true } },
+          tenant: { select: { status: true, slug: true } },
           vehicle: { select: { id: true, status: true, dailyRate: true, selfDriveEnabled: true, withDriverEnabled: true, withDriverDailyRate: true,
             hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true,
             deliveryAvailable: true, deliveryFee: true, securityDeposit: true, includedKmPerDay: true, excessMileageRate: true, overtimeGraceMinutes: true,
@@ -48,6 +67,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         publicEnabled: true, isPublished: listing.isPublished, listingStatus: listing.status,
         hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
         tenantStatus: listing.tenant.status,
+        host: {
+          providerType: listing.hostProfile.providerType,
+          legalName: listing.hostProfile.legalName,
+          registeredAddress: listing.hostProfile.registeredAddress,
+          registrationType: listing.hostProfile.registrationType,
+          registrationNumber: listing.hostProfile.registrationNumber,
+          identityDocumentConsentAt: listing.hostProfile.identityDocumentConsentAt,
+          documents: listing.hostProfile.verificationDocuments,
+        },
+        listingDocuments: listing.verificationDocuments,
+        approvedMediaCount: listing.media.length,
       })) throw new Error("LISTING_NOT_PUBLIC");
 
       const selectedRate = rentalRateForMode(listing.vehicle, parsed.data.rentalMode, parsed.data.rateUnit);
@@ -82,7 +112,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (block || booking || maintenance) throw new Error("DATES_UNAVAILABLE");
       if (recentRequests >= 3) throw new Error("RATE_LIMITED");
 
-      return tx.marketplaceBookingInquiry.create({
+      const created = await tx.marketplaceBookingInquiry.create({
         data: {
           tenantId: listing.tenantId, listingId: listing.id,
           requesterName: parsed.data.requesterName, requesterEmail: parsed.data.requesterEmail,
@@ -105,9 +135,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         },
         select: { id: true, createdAt: true, status: true },
       });
+      // Keep the Host inbox notice in the same transaction as the inquiry.
+      // If the durable notice cannot be stored, roll back the inquiry rather than
+      // acknowledging a request that the Host may never see.
+      await tx.appNotification.create({
+        data: marketplaceInquiryNotificationData({
+          tenantId: listing.tenantId,
+          tenantSlug: listing.tenant.slug,
+          inquiryId: created.id,
+          requesterName: parsed.data.requesterName,
+          startDate: parsed.data.startDate,
+          endDate: parsed.data.endDate,
+        }),
+      });
+      return { inquiry: created };
     });
     return NextResponse.json({
-      inquiry: { id: inquiry.id, createdAt: inquiry.createdAt, status: inquiry.status },
+      inquiry: { id: inquiry.inquiry.id, createdAt: inquiry.inquiry.createdAt, status: inquiry.inquiry.status },
       message: "Your inquiry was sent to the Host. This is not a reservation or booking confirmation.",
     }, { status: 201 });
   } catch (error) {

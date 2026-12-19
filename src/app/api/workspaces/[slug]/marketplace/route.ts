@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageWorkspaceSettings, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { canEditMarketplaceStatus, marketplaceHostProfileSchema } from "@/lib/marketplace-host";
+import { canEditMarketplaceStatus, MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION, marketplaceHostProfileSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,9 +16,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     prisma.marketplaceHostProfile.findUnique({
       where: { tenantId: access.tenant.id },
       include: {
+        verificationDocuments: { where: { listingId: null }, orderBy: { createdAt: "desc" } },
         listings: {
           orderBy: { createdAt: "desc" },
           include: {
+            verificationDocuments: { orderBy: { createdAt: "desc" } },
+            media: { orderBy: { displayOrder: "asc" } },
             vehicle: {
               select: {
                 id: true, type: true, make: true, model: true, year: true, color: true,
@@ -46,7 +49,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     }),
   ]);
 
+  const canViewHostEvidence = canManageWorkspaceSettings(access.role);
+
   return NextResponse.json({
+    hostOnboardingEnabled: isMarketplaceHostOnboardingEnabled(),
     role: access.role,
     workspace: { name: workspace?.name || "", email: workspace?.email || "", phone: workspace?.phone || "" },
     notifications,
@@ -54,11 +60,29 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       id: profile.id, providerType: profile.providerType, displayName: profile.displayName,
       description: profile.description, email: profile.email, phone: profile.phone,
       city: profile.city, province: profile.province, status: profile.status,
+      legalName: canViewHostEvidence ? profile.legalName : null,
+      registeredAddress: canViewHostEvidence ? profile.registeredAddress : null,
+      registrationType: canViewHostEvidence ? profile.registrationType : null,
+      registrationNumber: canViewHostEvidence ? profile.registrationNumber : null,
+      identityDocumentConsentAt: canViewHostEvidence ? profile.identityDocumentConsentAt : null,
       submittedAt: profile.submittedAt, reviewedAt: profile.reviewedAt,
       hostMessage: profile.hostMessage, createdAt: profile.createdAt, updatedAt: profile.updatedAt,
+      verificationDocuments: canViewHostEvidence ? profile.verificationDocuments.map((document) => ({
+        id: document.id, documentType: document.documentType, fileName: document.fileName,
+        contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
+        expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
+        reviewedAt: document.reviewedAt, createdAt: document.createdAt,
+      })) : [],
       listings: profile.listings.map((listing) => ({
         id: listing.id, headline: listing.headline, description: listing.description,
         status: listing.status, submittedAt: listing.submittedAt, hostMessage: listing.hostMessage,
+        verificationDocuments: canViewHostEvidence ? listing.verificationDocuments.map((document) => ({
+          id: document.id, documentType: document.documentType, fileName: document.fileName,
+          contentType: document.contentType, size: document.size, issuedAt: document.issuedAt,
+          expiresAt: document.expiresAt, status: document.status, reviewNotes: document.reviewNotes,
+          reviewedAt: document.reviewedAt, createdAt: document.createdAt,
+        })) : [],
+        media: listing.media.map((media) => ({ id: media.id, fileName: media.fileName, altText: media.altText, displayOrder: media.displayOrder, status: media.status, reviewNotes: media.reviewNotes, reviewedAt: media.reviewedAt, createdAt: media.createdAt })),
         vehicle: {
           id: listing.vehicle.id, type: listing.vehicle.type, make: listing.vehicle.make,
           model: listing.vehicle.model, year: listing.vehicle.year, color: listing.vehicle.color,
@@ -100,6 +124,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Only workspace owners and administrators can manage marketplace host details." }, { status: 403 });
   }
 
+  if (!isMarketplaceHostOnboardingEnabled()) {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
+  }
+
   const parsed = marketplaceHostProfileSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid host type, display name, email, city, and optional contact details." }, { status: 400 });
 
@@ -111,25 +139,46 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     phone: parsed.data.phone || null,
     city: parsed.data.city,
     province: parsed.data.province || null,
+    legalName: parsed.data.legalName,
+    registeredAddress: parsed.data.registeredAddress,
+    registrationType: parsed.data.registrationType,
+    registrationNumber: parsed.data.registrationNumber || null,
   };
 
   try {
     const result = await prisma.$transaction(async (tx) => {
       const existing = await tx.marketplaceHostProfile.findUnique({ where: { tenantId: access.tenant.id } });
       if (existing?.status === "SUSPENDED") throw new Error("HOST_PROFILE_SUSPENDED");
+      const identityConsentChanged = parsed.data.identityDocumentConsent !== !!existing?.identityDocumentConsentAt;
+      const identityConsentAt = parsed.data.identityDocumentConsent
+        ? existing?.identityDocumentConsentAt || new Date()
+        : null;
+      const identityConsentVersion = parsed.data.identityDocumentConsent
+        ? existing?.identityDocumentConsentVersion || MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION
+        : null;
+      const identityConsentByUserId = parsed.data.identityDocumentConsent
+        ? existing?.identityDocumentConsentByUserId || access.user.id
+        : null;
       const changed = !existing || Object.keys(data).some((key) =>
         existing[key as keyof typeof existing] !== data[key as keyof typeof data]
-      );
+      ) || identityConsentChanged;
       const profile = existing
         ? await tx.marketplaceHostProfile.update({
             where: { id: existing.id },
             data: changed ? {
-              ...data, status: "DRAFT", submittedAt: null, reviewedAt: null,
+              ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId,
+              status: "DRAFT", submittedAt: null, reviewedAt: null,
               internalNotes: null, hostMessage: "Your profile details changed. Please review and submit them again.",
-            } : data,
+            } : { ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId },
           })
-        : await tx.marketplaceHostProfile.create({ data: { tenantId: access.tenant.id, ...data } });
+        : await tx.marketplaceHostProfile.create({ data: { tenantId: access.tenant.id, ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId } });
 
+      if (identityConsentChanged && !parsed.data.identityDocumentConsent && existing) {
+        await tx.marketplaceVerificationDocument.updateMany({
+          where: { tenantId: access.tenant.id, hostProfileId: existing.id, documentType: "INDIVIDUAL_GOVERNMENT_ID", status: { in: ["PENDING", "APPROVED"] } },
+          data: { status: "SUPERSEDED", reviewedAt: null, reviewNotes: "Identity-processing consent withdrawn by the Host." },
+        });
+      }
       if (changed && existing) {
         await tx.marketplaceListing.updateMany({
           where: { tenantId: access.tenant.id, status: { in: ["SUBMITTED", "IN_REVIEW", "NEEDS_INFORMATION", "PREQUALIFIED"] } },
@@ -142,14 +191,23 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       await recordWorkspaceAudit(tx, {
         tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
         action: "marketplace.host_profile.saved", targetType: "marketplace_host_profile",
-        targetId: profile.id, details: { status: profile.status, changed },
+        targetId: profile.id, details: {
+          status: profile.status, changed,
+          identityDocumentConsentRecorded: !!profile.identityDocumentConsentAt,
+          identityDocumentConsentVersion: profile.identityDocumentConsentVersion,
+          identityDocumentConsentByUserId: profile.identityDocumentConsentByUserId,
+        },
       });
       return profile;
     });
     return NextResponse.json({ profile: {
       id: result.id, providerType: result.providerType, displayName: result.displayName,
       description: result.description, email: result.email, phone: result.phone,
-      city: result.city, province: result.province, status: result.status, hostMessage: result.hostMessage,
+      city: result.city, province: result.province, status: result.status,
+      legalName: result.legalName, registeredAddress: result.registeredAddress,
+      registrationType: result.registrationType, registrationNumber: result.registrationNumber,
+      identityDocumentConsentAt: result.identityDocumentConsentAt,
+      hostMessage: result.hostMessage,
     } });
   } catch (error) {
     if (error instanceof Error && error.message === "HOST_PROFILE_SUSPENDED") {
@@ -168,6 +226,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (writeBlock) return writeBlock;
   if (!canManageWorkspaceSettings(access.role)) {
     return NextResponse.json({ error: "Only workspace owners and administrators can submit the host profile." }, { status: 403 });
+  }
+
+  if (!isMarketplaceHostOnboardingEnabled()) {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
   const body = await request.json().catch(() => null);
   if (body?.action !== "SUBMIT_PROFILE") return NextResponse.json({ error: "Choose a valid marketplace action." }, { status: 400 });

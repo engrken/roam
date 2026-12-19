@@ -195,3 +195,97 @@ Machine-readable status behavior is now consistent:
 **Current CLI rehearsal blocker:** The new isolated CLI workflow is structurally ready and has been run once. It stopped at the direct-endpoint safety check because repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is missing. No checkout, Prisma CLI command, SQL, or migration ran during that attempt. The existing runner branch `pr81-prisma-cli-runner-20261219` is suitable; its schema matches the expected pre-FM-01 production baseline except for Tenant.status default, and FM-01 and FM-02 are the only expected pending migrations. Configure the secret with that branch's direct non-pooled URL, then rerun workflow `50437502365`. Do not use production credentials.
 
 Production database and Vercel deployment remain unchanged. PR #82 remains open and draft; no merge or release has been authorized.
+
+## Marketplace compliance and inquiry-notification hardening — December 19, 2026
+
+**Branch:** `feat/mp01-host-verification-evidence-20261219`  
+**Scope:** Continue MP-01 without merging, deploying, migrating production, or enabling public Marketplace flags.
+
+- Made marketplace inquiry acceptance transactional with its Host inbox notification. The notification is tenant-scoped, has a unique inquiry-based deduplication key, and links to that Host's Marketplace operations page. If the durable AppNotification insert fails, the transaction aborts so the renter is not shown a successful inquiry that has no corresponding Host inbox notice.
+- Added regression coverage for the notification payload and routing/deduplication fields.
+- Added `docs/legal/marketplace-launch-compliance-matrix.md` mapping DTI/ITA and NPC obligations to current implementation, missing controls and evidence required for release.
+- Updated the Marketplace PIA checklist for NPC Circular 2026-01, including documented applicability, risk treatment, DPO/COP/process-owner review, management approval, versioned records, five-year PIA-report retention and annual/material-change review.
+- Updated the roadmap with mandatory Trustmark, public online-merchant directory, internal redress, content-monitoring, and PIA sign-off gates.
+
+**External dependencies / open blockers:** ROAM's applicable Trustmark registration and applicable Host registrations have not been evidenced in repository records; the public merchant directory and internal redress workflow are not implemented; the dedicated private Blob store remains disconnected from the ROAM project; malware scanning/safe image-processing and an approved evidence-retention/deletion schedule remain outstanding. No real evidence should be collected until storage/security/privacy prerequisites pass.
+
+**Verification:** GitHub Actions must run on the final branch head. Earlier MP-01 CI success applies only to its earlier SHA and does not verify these changes. Production is unchanged.
+
+## Marketplace merchant directory and consumer/merchant redress — December 19, 2026
+
+**Branch:** `feat/mp01-host-verification-evidence-20261219`  
+**Scope:** Engineering implementation only; no merge, production migration, deployment, or public feature-flag change.
+
+### Implemented
+
+- Added a public online-merchant directory route at `/marketplace/merchants`, with prominent links from the public homepage, Marketplace navigation and footer. A separate `ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED` switch controls publication and is default-off.
+- The directory query is limited to active-workspace Hosts with PREQUALIFIED status and current approved Host evidence. It does not expose identity images, evidence files, Host email addresses or phone numbers. The public field set still requires counsel/DTI approval, especially for individual Host addresses/registration details, and must be reconciled against every legally covered online merchant before it can be considered complete.
+- Added a public consumer/merchant reporting route at `/marketplace/redress`, a random reference, filing-email status lookup, validated categories/subject references, privacy notice acknowledgement, rate limiting, and a no-attachment initial intake.
+- Added the `MarketplaceRedressCase` Prisma model and additive migration `20261219020000_marketplace_redress`, including reporter information, category, case status/priority, privacy notice version, due date, public response, internal notes, assignment, timestamps and administrator alert state/attempts.
+- Public report creation and its platform audit record are saved in one transaction. Once saved, failure to send/update an administrator email alert does not cause the public endpoint to tell the reporter that the report itself failed.
+- Added private administrator alert email to the existing `ROAM_ADMIN_EMAILS` allowlist. Alerts contain only reference/category/priority and the authenticated queue URL, not reporter contact details or report content. Failed alerts are tracked and retryable; a `SENDING` state older than five minutes may be reclaimed for retry.
+- Added the platform-admin redress queue with case search/filter, priority, status transitions, reporter-facing responses, internal notes, assignment-on-review, seven-calendar-day follow-up timestamp, audit events and alert retry control. The API requires a reporter-visible acknowledgement before a case moves beyond NEW and requires an explanation before terminal resolution/closure.
+- Updated the Privacy Policy and working PIA to disclose report fields, purposes, recipients/access, alert pattern and retention/deletion gaps. Updated the legal compliance matrix and technical roadmap so implementation and remaining operational/legal gates are distinguished.
+
+### Outstanding acceptance / launch gates
+
+- Run Prisma validate/generate, type-check, lint, the complete test suite and production build on the final PR head; the latest CI results for the earlier FM-01/MP-01 code do not verify these new files.
+- Reconcile the directory against every covered online merchant, verify applicable Trustmark/merchant registration evidence, and obtain Philippine counsel/DTI/DPO approval of the public field set and communication/OBD method. Keep directory publication disabled until then.
+- Configure and verify `ROAM_ADMIN_EMAILS` and production SMTP; test new report alert delivery, SMTP failure, stale-send recovery, manual retry, authenticated admin access and reporter status lookup with mismatched/guessed references.
+- Assign a staffed report owner, operational response coverage, escalation/takedown/appeal handling, actual support/privacy contacts and service monitoring. The seven-day field is a follow-up/exhaustion checkpoint under the ITA framework, not a promise that every report will be resolved within seven days.
+- Approve and implement a record-specific retention, deletion, backup expiry and incident-response schedule for Host evidence and redress cases. The working PIA remains unsigned and is not legal or DPO approval.
+- The Marketplace evidence Blob store remains disconnected from ROAM Production. Do not collect genuine Host IDs, registration files, vehicle evidence or insurance documents until the Production-only store connection and private upload/download/negative-access tests pass.
+
+**Production status:** unchanged. Both public marketplace switches and the directory switch remain default-off. The branch is not authorized for production migration, merge or deployment by this work log.
+
+### Default-off redress intake safeguard — December 19, 2026
+
+- Added `ROAM_MARKETPLACE_REDRESS_ENABLED`, default false, to the example environment configuration.
+- The public redress page is now a server-controlled wrapper that passes the enablement setting to its client UI. When disabled, it does not render a reporter form.
+- The public POST API independently rejects submissions unless the same flag is explicitly true. Status lookup remains available for any existing reference/email pair.
+- Updated the roadmap, compliance matrix and PIA so the flag remains disabled until ROAM has configured the alert recipients/SMTP, approved privacy and support disclosures, staffed the case queue, and tested the response/escalation process.
+- No production environment variable was created or changed.
+
+**Final verification — December 19, 2026:** GitHub Actions run [#656](https://github.com/engrken/roam/actions/runs/50456028215) passed on final head `e69baf5c30d02a8802a62d9c1b3f790c9f93c319`. Successful steps: dependency installation, Prisma schema validation/client generation, TypeScript type-check, ESLint, all unit tests, and production build. This verifies the feature branch code only; it does not verify the live Blob connection, real SMTP delivery, legal/PIA approval, a staffed redress operation, production migration, or production deployment.
+
+
+## Philippine compliance source reconciliation and directory contact-path hardening — December 19, 2026
+
+**Branch:** feat/mp01-host-verification-evidence-20261219  
+**Scope:** Source reconciliation and implementation hardening only. No production migration, merge, deployment, Vercel environment change, Blob connection, or public feature enablement.
+
+### Regulatory source reconciliation
+
+- Reconciled DTI DAO 25-07's voluntary language, DAO 25-12's mandatory language, and the current Trustmark FAQ. The live FAQ contains both a mandatory answer and a separate voluntary answer. The current DTI guidance page references both orders. A 19 December 2026 Context.ph report states new applications have been paused and existing registrations remain valid, but the reported advisory has not yet been independently verified on an official DTI notice.
+- Revised the compliance matrix and roadmap to treat Trustmark status and applicability as unresolved pending written DTI/counsel confirmation. No Trustmark badge, QR, security number or OBD status is asserted for ROAM.
+- Reworked the PIA draft for NPC Circular 2026-01 Section 4's actual eight risk categories, the conditional less-than-100-personnel exception, data-classification and high-risk analyses, stakeholder involvement, DPO/COP/process-owner sign-off, timestamps/versioning, five-year retention from latest approval, and annual/material-change review.
+- Explicitly left the Circular's 120-day transitional deadline uncalculated until the newspaper publication date is independently verified. The printed 24 November issue date is not treated as the publication/effectivity date.
+- The PIA remains an unsigned working document. Personnel count, actual data volumes, PIC identity, lawful basis, process owners, stakeholder consultation and management approval remain open.
+
+### Merchant-directory contact mechanism
+
+- The directory query now requires all three separate controls: ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED, ROAM_MARKETPLACE_PUBLIC_ENABLED, and ROAM_MARKETPLACE_INQUIRIES_ENABLED.
+- Candidate entries must have current approved Host evidence and at least one listing that independently passes the same public eligibility rules as the listing-detail route. A directory entry links to that verified public listing's existing inquiry form rather than exposing direct Host email/phone.
+- The directory page explicitly says its current candidate list is not yet a reconciled register of every covered online merchant. Hosts without a currently eligible public listing are not shown; the registration/onboarding records must be reconciled before this can be considered a complete Section 32(d) register.
+- Changed redress admin labels to describe the seven-calendar-day marker as the statutory exhaustion point for unresolved complaints, not an internal guarantee that every complaint will be resolved by that date.
+
+### Outstanding gates and verification
+
+- Written DTI/counsel confirmation of the Trustmark policy, current application availability, ROAM classification and Host scope.
+- Full Section 32(c)/(d) merchant inventory, Host-type legal field mapping, address disclosure approval, OBD or communication-mechanism approval, and continuous reconciliation.
+- Redress SMTP/allowlist configuration, staffed triage and escalation, support/privacy contact disclosures, authenticated acceptance testing, takedown/appeal operation, and retention/deletion schedule.
+- DPO/COP and process-owner completion and signature of the PIA; lawful-basis decision; NPC Circular effectivity date calculation and management reporting.
+- Private evidence Blob Production connection/access tests, malware scanning and safe image processing, approved retention/deletion and vendor/cross-border review.
+- Marketplace public, directory and inquiry flags remain independently default-off. No real Host evidence collection is authorized by this branch work.
+
+
+## Fail-closed Host onboarding gate and production release preparation — December 19, 2026
+
+- Added `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED`, default false, and centralized the testable environment-flag check in `isMarketplaceHostOnboardingEnabled`.
+- While off, the workspace Marketplace page displays a paused-onboarding notice; profile save and submission, vehicle listing creation/submission/editing, and evidence upload APIs return HTTP 503. This prevents new Host IDs, registration records and vehicle/insurance documents from being collected while the dedicated private Blob store is disconnected and malware scanning/safe media processing are absent.
+- Added unit coverage proving the flag is fail-closed for missing, empty, false and non-exact values, and only the explicit string `true` enables it.
+- The existing private evidence Blob remains provisioned but disconnected. Do not connect a different legacy public/old Blob store or copy its token into the dedicated store variable.
+- A fresh Neon no-compute backup branch `pre-mp01-production-backup-20261219` (`br-red-night-ao6veea9`) was created from production `main` at LSN `0/76146D8` before this MP-01 release preparation. It is retained as a recovery point. Neon rejected a second snapshot because the project snapshot limit is reached; the older manual snapshot was preserved.
+- Production database currently has the original Host/listing base tables, but does not yet have `MarketplaceVerificationDocument`, `MarketplaceListingMedia`, or `MarketplaceRedressCase` and the related migration ledger entries. The two MP-01 SQL migrations have not been applied at the time of this log entry.
+- Public discovery, renter inquiry, directory publication, redress intake and Host onboarding must all remain explicitly false in Vercel Production for the code-only release unless separate operational/legal evidence is approved.
+- No DTI Trustmark status, DPO/counsel approval, staffing coverage, complete statutory merchant reconciliation, SMTP delivery test, Blob security test or malware scan has been invented or marked complete.

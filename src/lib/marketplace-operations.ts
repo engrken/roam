@@ -12,6 +12,25 @@ export const marketplaceAvailabilityBlockSchema = z.object({
   path: ["endDate"],
 });
 
+export function marketplaceInquiryNotificationData(input: {
+  tenantId: string;
+  tenantSlug: string;
+  inquiryId: string;
+  requesterName: string;
+  startDate: string;
+  endDate: string;
+}) {
+  return {
+    tenantId: input.tenantId,
+    audience: "TENANT" as const,
+    type: "MARKETPLACE_INQUIRY",
+    title: "New marketplace rental inquiry",
+    message: input.requesterName.slice(0, 120) + " sent a rental inquiry for " + input.startDate + " to " + input.endDate + ". Reply to the renter from Marketplace operations.",
+    actionUrl: "/workspace/" + encodeURIComponent(input.tenantSlug) + "/marketplace/operations",
+    dedupeKey: "marketplace-inquiry:" + input.inquiryId,
+  };
+}
+
 export const marketplaceInquirySchema = z.object({
   listingId: z.string().trim().min(1).max(100),
   requesterName: z.string().trim().min(2).max(120),

@@ -19,6 +19,21 @@ Two additional marketplace agreements have therefore been prepared as internal M
 
 The documents are intentionally not published as live routes. The marketplace remains pre-launch / interest-only, and no booking flow, payment model or final rental policy has been assumed.
 
+### Engineering update — December 19, 2026
+
+The MP-01 feature branch now implements a Host verification evidence register, a separately recorded government-ID consent, server-side private evidence upload, tenant/admin-only download routes, expiry metadata, document and media moderation, publication and inquiry eligibility checks, and a daily auto-unpublish job. This is an engineering implementation only; it is not a determination that ROAM's processing is lawful or that its controls meet all legal requirements. The code is not yet merged or deployed.
+
+The revised Privacy Policy and Terms disclose the new evidence workflow. They explicitly leave the record-by-record retention schedule, deletion service levels and backup expiry process unfinished. The platform-admin review process currently requires the intended reviewer role and records decisions, but the following launch blockers remain:
+- confirm the actual Blob store connected to the ROAM Production project is private and complete a private upload/download and unauthorized-access smoke test;
+- decide and implement malware/content scanning and any image sanitization before reviewer/public delivery;
+- complete a PIA, lawful-basis assessment for identity documents (including the legal basis if consent is not the basis), data-subject rights, DPO/process-owner accountability, vendor/subprocessor review and data-processing/data-sharing agreements;
+- approve a record-specific retention and deletion schedule, automated deletion/archival, backup expiry and an auditable deletion process;
+- complete real operator legal name, address, customer support, privacy/DPO contact and merchant disclosures;
+- have Philippine counsel review the actual Host/Renter screens, Host Agreement, Renter Booking Terms, payment/deposit/refund/commission model, insurance requirements and ITA/IRR applicability;
+- demonstrate end-to-end Host onboarding, document review, rejected evidence remediation, expiry/auto-unpublish, notification email retry and a staffed Host safety/complaints process.
+
+Until these items are signed off, both public Marketplace flags must stay disabled and no renter booking/payment feature may be enabled.
+
 ## 2. Review of current Privacy Policy
 
 ### Strengths

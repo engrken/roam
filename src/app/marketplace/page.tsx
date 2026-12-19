@@ -52,7 +52,14 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     take: 60,
     select: {
       id: true, headline: true, description: true, isPublished: true, status: true,
-      hostProfile: { select: { status: true, displayName: true, city: true, province: true } },
+      hostProfile: { select: {
+        status: true, providerType: true, displayName: true, city: true, province: true,
+        legalName: true, registeredAddress: true, registrationType: true, registrationNumber: true,
+        identityDocumentConsentAt: true,
+        verificationDocuments: { where: { listingId: null }, select: { documentType: true, status: true, expiresAt: true } },
+      } },
+      verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
+      media: { where: { status: "APPROVED" }, select: { id: true, altText: true, displayOrder: true } },
       vehicle: { select: { status: true, type: true, make: true, model: true, year: true, dailyRate: true, selfDriveEnabled: true, withDriverEnabled: true, withDriverDailyRate: true,
         hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true, seats: true, transmission: true } },
       tenant: { select: { status: true } },
@@ -63,6 +70,17 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     publicEnabled, isPublished: listing.isPublished, listingStatus: listing.status,
     hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
     tenantStatus: listing.tenant.status,
+    host: {
+      providerType: listing.hostProfile.providerType,
+      legalName: listing.hostProfile.legalName,
+      registeredAddress: listing.hostProfile.registeredAddress,
+      registrationType: listing.hostProfile.registrationType,
+      registrationNumber: listing.hostProfile.registrationNumber,
+      identityDocumentConsentAt: listing.hostProfile.identityDocumentConsentAt,
+      documents: listing.hostProfile.verificationDocuments,
+    },
+    listingDocuments: listing.verificationDocuments,
+    approvedMediaCount: listing.media.length,
   }));
 
   return <MarketplacePublicShell>
@@ -84,7 +102,9 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
         <div className="mb-7 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold tracking-[.18em] text-cyan-700">AVAILABLE VEHICLES</p><h2 className="mt-2 text-2xl font-bold text-slate-950">Marketplace listings</h2></div><p className="text-sm text-slate-500">{publicEnabled ? `${listings.length} vehicle(s) found` : "Public catalog is not enabled"}</p></div>
         {!publicEnabled ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-7 text-sm leading-7 text-amber-950"><b>Public vehicle discovery is not available yet.</b><p className="mt-1">ROAM Workspace is live for rental businesses. Public vehicle listings will appear here when Host eligibility, listing moderation, privacy, and marketplace operations are ready. Host drafts and preliminary approvals remain private.</p></div>
         : listings.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{listings.map((listing) => <article key={listing.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex h-36 items-center justify-center bg-gradient-to-br from-slate-900 to-slate-700 text-cyan-200"><CarFront size={54}/></div>
+          <div className="relative h-44 bg-slate-900">
+            {listing.media[0] ? <img src={`/api/marketplace/media/${encodeURIComponent(listing.media[0].id)}`} alt={listing.media[0].altText || listing.headline} className="h-full w-full object-cover" loading="lazy"/> : <div className="flex h-full items-center justify-center text-cyan-200"><CarFront size={54}/></div>}
+          </div>
           <div className="p-5"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">{listing.vehicle.type.replaceAll("_"," ")}</span><span className="text-xs text-slate-500">{listing.vehicle.year || "Year not specified"}</span></div>
             <h3 className="mt-2 text-lg font-bold text-slate-950">{listing.headline}</h3><p className="mt-1 text-sm text-slate-600">{listing.vehicle.make} {listing.vehicle.model}</p>
             <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><MapPin size={13}/>{[listing.hostProfile.city,listing.hostProfile.province].filter(Boolean).join(", ")}</p>

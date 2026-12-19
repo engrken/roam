@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
-export const MARKETPLACE_REDARESS_PRIVACY_NOTICE_VERSION = "marketplace-redress-privacy-2026-12-19-v1";
+export const MARKETPLACE_REDRESS_PRIVACY_NOTICE_VERSION = "marketplace-redress-privacy-2026-12-19-v1";
 
 export const marketplaceRedressReporterTypes = ["CONSUMER", "MERCHANT", "OTHER"] as const;
 export const marketplaceRedressCategories = [

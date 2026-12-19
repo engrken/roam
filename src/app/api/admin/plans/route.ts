@@ -81,11 +81,13 @@ export async function PATCH(request: NextRequest) {
             create: {
               tenantId: change.tenantId, planId: plan.id, tier: plan.tier,
               status: isFree ? "active" : "manual_review",
+              grandfatheredAt: null,
               ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
             },
             update: {
               planId: plan.id, tier: plan.tier,
               status: isFree ? "active" : "manual_review",
+              grandfatheredAt: null,
               ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
             },
           });
@@ -184,6 +186,7 @@ export async function PATCH(request: NextRequest) {
           where: { tenantId },
           data: {
             status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd,
+            grandfatheredAt: null,
             trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2,
             referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null,
           },
@@ -259,11 +262,10 @@ export async function PATCH(request: NextRequest) {
           "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
           "subscription-payment:" + tenantId,
         );
-        const [pendingPayment, pendingChange, plan, current] = await Promise.all([
+        const [pendingPayment, pendingChange, plan] = await Promise.all([
           tx.subscriptionPaymentSubmission.findFirst({ where: { tenantId, status: "PENDING" }, select: { id: true } }),
           tx.subscriptionChangeRequest.findFirst({ where: { tenantId, status: "PENDING" }, select: { id: true } }),
           tx.plan.findUnique({ where: { tier: tier as "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", active: true } }),
-          tx.subscription.findUnique({ where: { tenantId }, select: { status: true } }),
         ]);
         if (pendingPayment) throw new Error("SUBSCRIPTION_PAYMENT_PENDING");
         if (pendingChange) throw new Error("SUBSCRIPTION_CHANGE_PENDING");
@@ -276,11 +278,13 @@ export async function PATCH(request: NextRequest) {
           create: {
             tenantId, planId: plan.id, tier: plan.tier,
             status: isFree ? "active" : "manual_review",
+            grandfatheredAt: null,
             ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : { currentPeriodStart: now }),
           },
           update: {
             planId: plan.id, tier: plan.tier,
-            status: isFree ? "active" : current?.status === "canceled" || current?.status === "trialing" || current?.status === "complimentary" ? "manual_review" : current?.status || "manual_review",
+            status: isFree ? "active" : "manual_review",
+            grandfatheredAt: null,
             ...(isFree ? { currentPeriodStart: null, currentPeriodEnd: null, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2 } : {}),
           },
           select: { tier: true, status: true, currentPeriodEnd: true },

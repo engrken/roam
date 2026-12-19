@@ -6,6 +6,7 @@ import {
   marketplaceAvailabilityRange,
   marketplaceDateRange,
   marketplaceInquirySchema,
+  marketplaceInquiryNotificationData,
   marketplaceHandoffChecksSchema,
 } from "../src/lib/marketplace-operations.ts";
 
@@ -34,6 +35,23 @@ test("inquiry validation requires contact permission and normalizes email", () =
   assert.equal(parsed.requesterEmail, "alex@example.com");
   assert.equal(marketplaceInquirySchema.safeParse({ ...validInquiry, contactConsent: false }).success, false);
   assert.equal(marketplaceInquirySchema.safeParse({ ...validInquiry, requesterEmail: "invalid" }).success, false);
+});
+
+test("marketplace inquiry notification is durable, tenant-scoped, and deduplicated", () => {
+  const notification = marketplaceInquiryNotificationData({
+    tenantId: "tenant_1",
+    tenantSlug: "island-rides",
+    inquiryId: "inquiry_123",
+    requesterName: "Alex Renter",
+    startDate: "2027-01-10",
+    endDate: "2027-01-12",
+  });
+  assert.equal(notification.tenantId, "tenant_1");
+  assert.equal(notification.audience, "TENANT");
+  assert.equal(notification.type, "MARKETPLACE_INQUIRY");
+  assert.match(notification.message, /Alex Renter.*2027-01-10.*2027-01-12/);
+  assert.equal(notification.actionUrl, "/workspace/island-rides/marketplace/operations");
+  assert.equal(notification.dedupeKey, "marketplace-inquiry:inquiry_123");
 });
 
 test("date ranges use Manila midnight and exclude the return date", () => {

@@ -45,17 +45,18 @@ This Agreement takes effect on [DATE] after ROAM has approved Host's onboarding 
 
 5.1 Before a listing is activated, Host shall provide accurate and current information reasonably required by ROAM and applicable law, which may include:
 - Host's full legal name, business or trade name, entity type and authorized representative;
-- a valid government identification document for an individual Host, or applicable business registration documents for an entity;
-- geographic business address and working mobile/landline and email contacts;
-- tax and licensing details relevant to the rental activity;
+- a valid government identification document for an individual Host or authorized representative, with any specific consent and privacy notice required by law;
+- applicable DTI, SEC, CDA or other business registration evidence for an entity, evidence of authority to represent the entity, and a BIR Certificate of Registration where required;
+- geographic registered/business address and working mobile/landline and email contacts;
+- tax, permit and licensing details relevant to the rental activity;
 - evidence of ownership or lawful authority to rent each Vehicle;
-- Vehicle registration details and any permits, classifications, consents or approvals applicable to the actual use;
-- insurance certificate/policy details and evidence that the declared rental use is covered; and
+- current LTO Certificate of Registration, Official Receipt and any permits, classifications, consents or approvals applicable to the actual use;
+- current insurance certificate/policy details and evidence that the declared rental use is covered, including expiry date and relevant coverage/exclusions; and
 - bank or payout account details held in the Host's own name or in the disclosed entity's name.
 
-5.2 Host authorizes ROAM to perform proportionate identity, registration, ownership/authority, insurance and fraud checks, directly or through service providers, to the extent lawful. ROAM may request updated or additional evidence and may delay activation while a material item remains outstanding. A document review or verification status is limited to the scope and date stated; it is not a guarantee, safety certification, title opinion or insurance confirmation.
+5.2 Host authorizes ROAM to perform proportionate identity, registration, ownership/authority, insurance and fraud checks, directly or through service providers, to the extent lawful and subject to the Privacy Policy and any required separate consent. Verification evidence must be uploaded only through the designated authenticated private evidence workflow; it must not be sent through public forms, ordinary email or general workspace messages. Access is limited to authorized reviewers and workspace roles. ROAM may request updated or additional evidence, check expiry dates and automatically unpublish a listing when mandatory evidence expires or becomes invalid. A document review or verification status is limited to the scope and date stated; it is not a guarantee, safety certification, title opinion or insurance confirmation.
 
-5.3 Host must immediately notify ROAM of any material change, expiry, suspension, cancellation, restriction, claim, accident, transfer of ownership, change in authority, business closure or inaccurate onboarding information. Host must renew documents before expiry and keep all published information current.
+5.3 Host must immediately notify ROAM of any material change, expiry, suspension, cancellation, restriction, claim, accident, transfer of ownership, change in authority, business closure or inaccurate onboarding information. Host must renew documents before expiry and keep all published information current. Submission or approval of a document does not relieve Host of this continuing duty.
 
 5.4 Host acknowledges that, where the Internet Transactions Act and its implementing rules apply, ROAM may be required to collect and make available specified merchant identity, address, contact and registration information. Host authorizes the disclosures required by law and shall not submit another person's identification or documents without authority.
 

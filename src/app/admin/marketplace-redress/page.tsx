@@ -204,7 +204,7 @@ export default function MarketplaceRedressAdminPage() {
                   <p className={isOverdue ? "mt-2 text-xs font-semibold text-red-300" : "mt-2 text-xs text-slate-400"}>{isOverdue ? "Follow-up date passed" : "Follow-up date"}: {dateLabel(row.dueAt)}</p>
                   <p className="mt-1 text-xs text-slate-400">Admin email alert: {row.adminAlertStatus} · attempts {row.adminAlertAttempts}</p>
                   {row.adminAlertError && <p className="mt-1 max-w-xs text-xs text-red-300">{row.adminAlertError}</p>}
-                  {row.adminAlertStatus === "FAILED" && <button onClick={() => void retryAlert(row)} disabled={saving === row.id} className="mt-2 rounded-lg border border-red-800 px-3 py-1.5 text-xs font-semibold text-red-200 disabled:opacity-60">{saving === row.id ? "Retrying…" : "Retry admin alert"}</button>}
+                  {(row.adminAlertStatus === "FAILED" || row.adminAlertStatus === "SENDING") && <button onClick={() => void retryAlert(row)} disabled={saving === row.id} className="mt-2 rounded-lg border border-red-800 px-3 py-1.5 text-xs font-semibold text-red-200 disabled:opacity-60">{saving === row.id ? "Retrying…" : "Retry admin alert"}</button>}
                 </div>
               </div>
               <div className="mt-4 rounded-xl bg-slate-950 p-4">

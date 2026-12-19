@@ -118,7 +118,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         return { errorCode: "TEAM_PLAN_REQUIRED" as const };
       }
       if (user && existingMembership) return { errorCode: "ALREADY_MEMBER" as const };
-      if (!user && pendingInvite) return { errorCode: "INVITATION_EXISTS" as const };
+      if (pendingInvite) return { errorCode: "INVITATION_EXISTS" as const };
 
       const limits = getEffectivePlanLimits(subscription, pendingPayment);
       if (isPlanLimitReached(limits.maxStaff, memberCount + pendingCount)) {

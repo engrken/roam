@@ -247,3 +247,33 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - No production environment variable was created or changed.
 
 **Final verification — December 19, 2026:** GitHub Actions run [#656](https://github.com/engrken/roam/actions/runs/50456028215) passed on final head `e69baf5c30d02a8802a62d9c1b3f790c9f93c319`. Successful steps: dependency installation, Prisma schema validation/client generation, TypeScript type-check, ESLint, all unit tests, and production build. This verifies the feature branch code only; it does not verify the live Blob connection, real SMTP delivery, legal/PIA approval, a staffed redress operation, production migration, or production deployment.
+
+
+## Philippine compliance source reconciliation and directory contact-path hardening — December 19, 2026
+
+**Branch:** feat/mp01-host-verification-evidence-20261219  
+**Scope:** Source reconciliation and implementation hardening only. No production migration, merge, deployment, Vercel environment change, Blob connection, or public feature enablement.
+
+### Regulatory source reconciliation
+
+- Reconciled DTI DAO 25-07's voluntary language, DAO 25-12's mandatory language, and the current Trustmark FAQ. The live FAQ contains both a mandatory answer and a separate voluntary answer. The current DTI guidance page references both orders. A 19 December 2026 Context.ph report states new applications have been paused and existing registrations remain valid, but the reported advisory has not yet been independently verified on an official DTI notice.
+- Revised the compliance matrix and roadmap to treat Trustmark status and applicability as unresolved pending written DTI/counsel confirmation. No Trustmark badge, QR, security number or OBD status is asserted for ROAM.
+- Reworked the PIA draft for NPC Circular 2026-01 Section 4's actual eight risk categories, the conditional less-than-100-personnel exception, data-classification and high-risk analyses, stakeholder involvement, DPO/COP/process-owner sign-off, timestamps/versioning, five-year retention from latest approval, and annual/material-change review.
+- Explicitly left the Circular's 120-day transitional deadline uncalculated until the newspaper publication date is independently verified. The printed 24 November issue date is not treated as the publication/effectivity date.
+- The PIA remains an unsigned working document. Personnel count, actual data volumes, PIC identity, lawful basis, process owners, stakeholder consultation and management approval remain open.
+
+### Merchant-directory contact mechanism
+
+- The directory query now requires all three separate controls: ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED, ROAM_MARKETPLACE_PUBLIC_ENABLED, and ROAM_MARKETPLACE_INQUIRIES_ENABLED.
+- Candidate entries must have current approved Host evidence and at least one listing that independently passes the same public eligibility rules as the listing-detail route. A directory entry links to that verified public listing's existing inquiry form rather than exposing direct Host email/phone.
+- The directory page explicitly says its current candidate list is not yet a reconciled register of every covered online merchant. Hosts without a currently eligible public listing are not shown; the registration/onboarding records must be reconciled before this can be considered a complete Section 32(d) register.
+- Changed redress admin labels to describe the seven-calendar-day marker as the statutory exhaustion point for unresolved complaints, not an internal guarantee that every complaint will be resolved by that date.
+
+### Outstanding gates and verification
+
+- Written DTI/counsel confirmation of the Trustmark policy, current application availability, ROAM classification and Host scope.
+- Full Section 32(c)/(d) merchant inventory, Host-type legal field mapping, address disclosure approval, OBD or communication-mechanism approval, and continuous reconciliation.
+- Redress SMTP/allowlist configuration, staffed triage and escalation, support/privacy contact disclosures, authenticated acceptance testing, takedown/appeal operation, and retention/deletion schedule.
+- DPO/COP and process-owner completion and signature of the PIA; lawful-basis decision; NPC Circular effectivity date calculation and management reporting.
+- Private evidence Blob Production connection/access tests, malware scanning and safe image processing, approved retention/deletion and vendor/cross-border review.
+- Marketplace public, directory and inquiry flags remain independently default-off. No real Host evidence collection is authorized by this branch work.

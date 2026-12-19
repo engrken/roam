@@ -38,14 +38,14 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
         hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true,
         deliveryAvailable: true, deliveryFee: true, includedKmPerDay: true, excessMileageRate: true, overtimeGraceMinutes: true,
         overtimeHourlyRate: true, withDriverOvertimeHourlyRate: true, securityDeposit: true, seats: true, transmission: true, color: true } },
-      tenant: { select: { status: true, businessProfile: { select: { status: true } } } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   });
   if (!listing || !isMarketplaceListingPublic({
     publicEnabled, isPublished: listing.isPublished, listingStatus: listing.status,
     hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
     tenantStatus: listing.tenant.status,
-    tenantBusinessVerificationStatus: listing.tenant.businessProfile?.status || "NOT_SUBMITTED",
+    tenantBusinessProfile: listing.tenant.businessProfile ? { status: listing.tenant.businessProfile.status, documents: listing.tenant.businessProfile.documents } : null,
     host: {
       providerType: listing.hostProfile.providerType,
       legalName: listing.hostProfile.legalName,

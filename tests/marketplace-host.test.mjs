@@ -126,8 +126,8 @@ test("Host verification requires identity consent and approved current Host evid
 });
 
 test("business Host verification requires registration and BIR evidence", () => {
-  const host = { ...verifiedHost, providerType: "BUSINESS", registrationType: "DTI", registrationNumber: "DTI-123", identityDocumentConsentAt: null,
-    documents: [approved("BUSINESS_REGISTRATION"), approved("BIR_CERTIFICATE")] };
+  const host = { ...verifiedHost, providerType: "BUSINESS", registrationType: "DTI", registrationNumber: "DTI-123",
+    documents: [approved("BUSINESS_REGISTRATION"), approved("BIR_CERTIFICATE"), approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"), approved("INDIVIDUAL_GOVERNMENT_ID")] };
   assert.deepEqual(marketplaceHostVerificationIssues(host), []);
   assert.ok(marketplaceHostVerificationIssues({ ...host, registrationNumber: "" }).includes("BUSINESS_REGISTRATION_NUMBER_REQUIRED"));
 });

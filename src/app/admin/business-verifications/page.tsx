@@ -7,6 +7,7 @@ import { ArrowLeft, Building2, CheckCircle2, RefreshCw, Search, XCircle } from "
 type Document = {
   id: string; documentType: string; fileName: string; contentType: string; size: number;
   status: string; reviewNotes: string | null; reviewedAt: string | null; createdAt: string;
+  retentionDueAt: string | null; legalHoldAt: string | null; retentionNotes: string | null; deletedAt: string | null;
 };
 type Profile = {
   id: string; tenantId: string; entityType: string; legalName: string; tradingName: string | null;
@@ -26,6 +27,7 @@ export default function BusinessVerificationsAdminPage() {
   const [filter, setFilter] = useState("ALL");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [retentionDrafts, setRetentionDrafts] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -83,6 +85,29 @@ export default function BusinessVerificationsAdminPage() {
     } finally { setSaving(""); }
   }
 
+  async function updateRetention(document: Document, nextLegalHold = !!document.legalHoldAt) {
+    const rawReason = window.prompt("Enter the approved retention-policy or legal-hold reason. Do not include personal information.");
+    const retentionNotes = rawReason?.trim() || "";
+    if (!retentionNotes) return;
+    const dateValue = retentionDrafts[document.id] ?? (document.retentionDueAt ? document.retentionDueAt.slice(0, 10) : "");
+    const retentionDueAt = dateValue ? new Date(dateValue + "T00:00:00.000Z").toISOString() : null;
+    setSaving("retention:" + document.id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/business-verifications", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SET_RETENTION", id: document.id, retentionDueAt, legalHold: nextLegalHold, retentionNotes }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to update the retention schedule.");
+      setNotice(nextLegalHold
+        ? "Legal hold saved. Scheduled deletion is paused."
+        : retentionDueAt ? "Retention deadline saved. The file will be eligible for deletion on that date unless placed on legal hold." : "Scheduled deletion cleared.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to update the retention schedule.");
+    } finally { setSaving(""); }
+  }
+
   return <main className="min-h-screen bg-slate-950 px-4 py-8 text-slate-100 sm:px-6 lg:px-8">
     <div className="mx-auto max-w-7xl">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-6">
@@ -133,18 +158,29 @@ export default function BusinessVerificationsAdminPage() {
               {profile.documents.map(document => <div key={document.id} className="rounded-xl border border-white/10 bg-slate-950/70 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><p className="text-sm font-semibold">{document.documentType.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-slate-400">{document.fileName} · {(document.size / 1024).toFixed(0)} KB · uploaded {date(document.createdAt)}</p><p className="mt-1 text-xs text-slate-400">Document status: <span className={"font-semibold " + (document.status === "APPROVED" ? "text-emerald-300" : document.status === "PENDING" ? "text-amber-200" : "text-slate-300")}>{document.status.replaceAll("_", " ")}</span></p>{document.reviewNotes && <p className="mt-1 text-xs text-rose-200">{document.reviewNotes}</p>}</div>
-                  <a href={"/api/admin/business-verifications/documents/" + encodeURIComponent(document.id)} className="text-xs font-semibold text-cyan-300 underline">Download private evidence</a>
+                  {document.deletedAt ? <span className="text-xs text-slate-500">Private file deleted {date(document.deletedAt)}</span> : <a href={"/api/admin/business-verifications/documents/" + encodeURIComponent(document.id)} className="text-xs font-semibold text-cyan-300 underline">Download private evidence</a>}
                 </div>
                 {document.status === "PENDING" && <div className="mt-4 flex flex-wrap gap-2">
                   <button disabled={saving === document.id} onClick={() => void review(document, "APPROVED")} className="inline-flex items-center gap-2 rounded-lg bg-emerald-400/15 px-3 py-2 text-xs font-semibold text-emerald-200 disabled:opacity-40"><CheckCircle2 size={14}/> Approve</button>
                   <button disabled={saving === document.id} onClick={() => void review(document, "REJECTED")} className="inline-flex items-center gap-2 rounded-lg bg-rose-400/10 px-3 py-2 text-xs font-semibold text-rose-200 disabled:opacity-40"><XCircle size={14}/> Needs correction</button>
+                </div>}
+                {!document.deletedAt && <div className="mt-4 rounded-lg border border-white/10 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-slate-300">Retention schedule</p><span className={document.legalHoldAt ? "text-xs font-semibold text-amber-200" : document.retentionDueAt ? "text-xs text-cyan-200" : "text-xs text-slate-500"}>{document.legalHoldAt ? "LEGAL HOLD" : document.retentionDueAt ? "DELETION SCHEDULED" : "NO DEADLINE — FILE RETAINED"}</span></div>
+                  <p className="mt-1 text-[11px] leading-5 text-slate-500">Only enter a deadline supplied by an approved retention policy or legal review. No default retention period is assumed. A legal hold always blocks automated deletion.</p>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1 text-[11px] text-slate-400">Scheduled deletion date<input type="date" min={new Date().toISOString().slice(0, 10)} value={retentionDrafts[document.id] ?? (document.retentionDueAt ? document.retentionDueAt.slice(0, 10) : "")} onChange={event => setRetentionDrafts(current => ({ ...current, [document.id]: event.target.value }))} className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white"/></label>
+                    <button disabled={saving === "retention:" + document.id} onClick={() => void updateRetention(document)} className="rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-semibold text-cyan-200 disabled:opacity-40">Save schedule</button>
+                    <button disabled={saving === "retention:" + document.id} onClick={() => void updateRetention(document, !document.legalHoldAt)} className="rounded-lg border border-amber-300/30 px-3 py-2 text-xs font-semibold text-amber-100 disabled:opacity-40">{document.legalHoldAt ? "Release legal hold" : "Place on legal hold"}</button>
+                  </div>
+                  {document.retentionDueAt && <p className="mt-2 text-[11px] text-slate-400">Deletion date: {date(document.retentionDueAt)} · Hold reason: {document.retentionNotes || "—"}</p>}
+                  {document.legalHoldAt && <p className="mt-1 text-[11px] text-amber-200">Held since {date(document.legalHoldAt)}.</p>}
                 </div>}
               </div>)}
             </div>
           </article>)}
         </div> : <div className="p-10 text-center"><Building2 size={30} className="mx-auto text-slate-600"/><p className="mt-3 font-semibold">No business registrations match this filter.</p><p className="mt-1 text-xs text-slate-500">New workspace submissions will appear here after business registration.</p></div>}
       </section>
-      <p className="mt-6 text-[11px] leading-5 text-slate-500">Documents are private. Their file paths and direct storage URLs are not exposed. Every successful file download is recorded in the platform audit trail.</p>
+      <p className="mt-6 text-[11px] leading-5 text-slate-500">Documents are private. Their file paths and direct storage URLs are not exposed. Every successful file download and retention change is recorded in the platform audit trail. Automated deletion only processes records with an explicitly saved future deadline and no active legal hold.</p>
     </div>
   </main>;
 }

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTenantAccess, canManageFleet, hasWorkspaceTier, workspaceWriteBlock } from "@/lib/tenant-access";
+import { getTenantAccess, canManageFleet, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { isPlanLimitReached } from "@/lib/plan-limits";
+import { isPlanLimitReached, planLimitOrFallback } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +34,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Workspace not found or access denied." }, { status: 404 });
-  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Branch management is available on the Pro plan and above. Upgrade your workspace to continue." }, { status: 403 });
 
   const includeInactive = request.nextUrl.searchParams.get("includeInactive") === "1";
   const branches = await prisma.branch.findMany({
@@ -51,7 +50,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access) return NextResponse.json({ error: "Workspace not found or access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Branch management is available on the Pro plan and above. Upgrade your workspace to continue." }, { status: 403 });
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You cannot manage branches." }, { status: 403 });
 
   const body = await request.json().catch(() => null) as BranchBody | null;
@@ -62,7 +60,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const branch = await prisma.$transaction(async tx => {
       await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "branch-limit:" + access.tenant.id);
       const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { maxBranches: true } } } });
-      const limit = subscription?.plan.maxBranches ?? null;
+      const limit = planLimitOrFallback(subscription?.plan.maxBranches, 1);
       const activeCount = await tx.branch.count({ where: { tenantId: access.tenant.id, isActive: true } });
       if (isPlanLimitReached(limit, activeCount)) return null;
       const created = await tx.branch.create({
@@ -93,7 +91,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   if (!access) return NextResponse.json({ error: "Workspace not found or access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Branch management is available on the Pro plan and above. Upgrade your workspace to continue." }, { status: 403 });
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You cannot manage branches." }, { status: 403 });
 
   const body = await request.json().catch(() => null) as BranchBody | null;
@@ -122,14 +119,26 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   try {
-    const branch = await prisma.$transaction(async tx => {
-      if (data.isActive === true && !existing.isActive) {
+    const result = await prisma.$transaction(async tx => {
+      if (data.isActive === true) {
         await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "branch-limit:" + access.tenant.id);
-        const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { maxBranches: true } } } });
-        const limit = subscription?.plan.maxBranches ?? null;
-        const activeCount = await tx.branch.count({ where: { tenantId: access.tenant.id, isActive: true } });
-        if (isPlanLimitReached(limit, activeCount)) return null;
       }
+
+      // Re-read under the lock so concurrent reactivation requests observe the
+      // latest state instead of rejecting a branch that another request activated.
+      const latest = await tx.branch.findFirst({
+        where: { id, tenantId: access.tenant.id },
+        select: { id: true, isActive: true },
+      });
+      if (!latest) return { notFound: true as const };
+
+      if (data.isActive === true && !latest.isActive) {
+        const subscription = await tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { maxBranches: true } } } });
+        const limit = planLimitOrFallback(subscription?.plan.maxBranches, 1);
+        const activeCount = await tx.branch.count({ where: { tenantId: access.tenant.id, isActive: true } });
+        if (isPlanLimitReached(limit, activeCount)) return { limitReached: true as const };
+      }
+
       const updated = await tx.branch.update({
         where: { id },
         data,
@@ -140,10 +149,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         action: "branch.updated", targetType: "branch", targetId: updated.id,
         details: { changedFields: Object.keys(data).join(",") },
       });
-      return updated;
+      return { branch: updated };
     });
-    if (!branch) return NextResponse.json({ error: "Your current plan has reached its active branch limit. Upgrade your workspace or deactivate an existing branch to continue.", code: "BRANCH_LIMIT_REACHED" }, { status: 409 });
-    return NextResponse.json({ branch });
+    if ("notFound" in result) return NextResponse.json({ error: "Branch not found." }, { status: 404 });
+    if ("limitReached" in result) return NextResponse.json({ error: "Your current plan has reached its active branch limit. Upgrade your workspace or deactivate an existing branch to continue.", code: "BRANCH_LIMIT_REACHED" }, { status: 409 });
+    return NextResponse.json({ branch: result.branch });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "That branch code is already in use in this workspace." }, { status: 409 });
@@ -159,7 +169,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (!access) return NextResponse.json({ error: "Workspace not found or access denied." }, { status: 404 });
   const writeBlock = workspaceWriteBlock(access);
   if (writeBlock) return writeBlock;
-  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Branch management is available on the Pro plan and above. Upgrade your workspace to continue." }, { status: 403 });
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You cannot manage branches." }, { status: 403 });
 
   const id = request.nextUrl.searchParams.get("id") || "";

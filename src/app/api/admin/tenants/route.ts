@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const tenantId = typeof body?.tenantId === "string" ? body.tenantId : "";
   const status = body?.status;
-  if (!tenantId || !["TRIAL", "ACTIVE", "SUSPENDED", "CANCELLED"].includes(status)) {
+  if (!tenantId || !["ACTIVE", "SUSPENDED", "CANCELLED"].includes(status)) {
     return NextResponse.json({ error: "Choose a valid tenant and status." }, { status: 400 });
   }
   try {

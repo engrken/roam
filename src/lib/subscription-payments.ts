@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
+import { shouldReturnToFreeAfterFailedLegacyTrialPayment } from "@/lib/subscription-state";
 import { sendSubscriptionPaymentEmail } from "@/lib/email";
 import { createAppNotification } from "@/lib/app-notifications";
 
@@ -45,6 +47,96 @@ export async function notifySubscriptionPayment(input: {
   });
 }
 
+
+type SubscriptionPaymentRestoreSnapshot = {
+  tenantId: string;
+  previousTenantStatus: "TRIAL" | "ACTIVE" | "SUSPENDED" | "CANCELLED";
+  previousSubscriptionStatus: string;
+  previousCurrentPeriodStart: Date | null;
+  previousCurrentPeriodEnd: Date | null;
+  previousTrialEndsAt: Date | null;
+  previousTrialGraceEndsAt: Date | null;
+};
+
+/**
+ * Restore a failed/expired payment without reviving the retired Starter trial.
+ * The caller must hold the tenant's subscription-payment advisory lock.
+ */
+export async function restoreSubscriptionAfterFailedPayment(
+  tx: Prisma.TransactionClient,
+  item: SubscriptionPaymentRestoreSnapshot,
+) {
+  const current = await tx.subscription.findUnique({
+    where: { tenantId: item.tenantId },
+    select: { status: true, tier: true, trialPolicyVersion: true },
+  });
+
+  if (current && shouldReturnToFreeAfterFailedLegacyTrialPayment({
+    previousSubscriptionStatus: item.previousSubscriptionStatus,
+    currentSubscriptionStatus: current.status,
+    currentTier: current.tier,
+    currentTrialPolicyVersion: current.trialPolicyVersion,
+  })) {
+    const freePlan = await tx.plan.findUnique({
+      where: { tier: "FREE" },
+      select: { id: true },
+    });
+    if (!freePlan) throw new Error("FREE_PLAN_NOT_CONFIGURED");
+
+    const converted = await tx.subscription.updateMany({
+      where: {
+        tenantId: item.tenantId,
+        status: "payment_pending",
+        tier: "STARTER",
+        trialPolicyVersion: 2,
+      },
+      data: {
+        planId: freePlan.id,
+        tier: "FREE",
+        status: "active",
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+        trialEndsAt: null,
+        trialGraceEndsAt: null,
+        trialPolicyVersion: 2,
+        trialReminderSentAt: null,
+        trialExpiredNoticeSentAt: null,
+        trialReadOnlyNoticeSentAt: null,
+        renewalReminderSentAt: null,
+        renewalOverdueNoticeSentAt: null,
+      },
+    });
+
+    if (converted.count === 1) {
+      await tx.tenant.update({
+        where: { id: item.tenantId },
+        data: { status: "ACTIVE" },
+      });
+      return "FREEMIUM";
+    }
+    return "UNCHANGED";
+  }
+
+  const restored = await tx.subscription.updateMany({
+    where: { tenantId: item.tenantId, status: "payment_pending" },
+    data: {
+      status: item.previousSubscriptionStatus,
+      currentPeriodStart: item.previousCurrentPeriodStart,
+      currentPeriodEnd: item.previousCurrentPeriodEnd,
+      trialEndsAt: item.previousTrialEndsAt,
+      trialGraceEndsAt: item.previousTrialGraceEndsAt,
+    },
+  });
+  if (restored.count === 1) {
+    await tx.tenant.update({
+      where: { id: item.tenantId },
+      data: { status: item.previousTenantStatus },
+    });
+    return "RESTORED";
+  }
+  return "UNCHANGED";
+}
+
 export async function expireTenantPendingSubscriptionPayment(tenantId: string, now = new Date()) {
   const item = await prisma.subscriptionPaymentSubmission.findFirst({
     where: { tenantId, status: "PENDING", provisionalUntil: { lte: now } },
@@ -52,20 +144,16 @@ export async function expireTenantPendingSubscriptionPayment(tenantId: string, n
   });
   if (!item) return false;
   const claimed = await prisma.$transaction(async tx => {
+    await tx.$queryRawUnsafe(
+      "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
+      "subscription-payment:" + item.tenantId,
+    );
     const update = await tx.subscriptionPaymentSubmission.updateMany({
       where: { id: item.id, status: "PENDING", provisionalUntil: { lte: now } },
       data: { status: "EXPIRED", reviewedAt: now, rejectionReason: "The 3-day provisional access period expired before payment confirmation." },
     });
     if (!update.count) return false;
-    await tx.subscription.updateMany({
-      where: { tenantId: item.tenantId, status: "payment_pending" },
-      data: {
-        status: item.previousSubscriptionStatus, currentPeriodStart: item.previousCurrentPeriodStart,
-        currentPeriodEnd: item.previousCurrentPeriodEnd, trialEndsAt: item.previousTrialEndsAt,
-        trialGraceEndsAt: item.previousTrialGraceEndsAt,
-      },
-    });
-    await tx.tenant.update({ where: { id: item.tenantId }, data: { status: item.previousTenantStatus } });
+    await restoreSubscriptionAfterFailedPayment(tx, item);
     return true;
   });
   if (claimed) await notifySubscriptionPayment({ tenantId: item.tenantId, status: "EXPIRED", reference: item.reference, amount: Number(item.amount) });
@@ -81,22 +169,16 @@ export async function expirePendingSubscriptionPayments(now = new Date()) {
   let count = 0;
   for (const item of expired) {
     const claimed = await prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe(
+        "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
+        "subscription-payment:" + item.tenantId,
+      );
       const update = await tx.subscriptionPaymentSubmission.updateMany({
         where: { id: item.id, status: "PENDING", provisionalUntil: { lte: now } },
         data: { status: "EXPIRED", reviewedAt: now, rejectionReason: "The 3-day provisional access period expired before payment confirmation." },
       });
       if (!update.count) return false;
-      await tx.subscription.updateMany({
-        where: { tenantId: item.tenantId, status: "payment_pending" },
-        data: {
-          status: item.previousSubscriptionStatus,
-          currentPeriodStart: item.previousCurrentPeriodStart,
-          currentPeriodEnd: item.previousCurrentPeriodEnd,
-          trialEndsAt: item.previousTrialEndsAt,
-          trialGraceEndsAt: item.previousTrialGraceEndsAt,
-        },
-      });
-      await tx.tenant.update({ where: { id: item.tenantId }, data: { status: item.previousTenantStatus } });
+      await restoreSubscriptionAfterFailedPayment(tx, item);
       return true;
     });
     if (claimed) {

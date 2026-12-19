@@ -6,7 +6,6 @@ import { rentalDateTimeToUtc } from "@/lib/datetime";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { sendBookingRequestReceived } from "@/lib/email";
-import { isTenantTrialReadOnly } from "@/lib/tenant-access";
 import { blockingMaintenanceStatuses } from "@/lib/maintenance-availability";
 import { isRentalRateUnit, rentalAmountCents, rentalPeriodsForRange, rentalRateForMode } from "@/lib/rental-pricing";
 
@@ -113,10 +112,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (!tenant || !["ACTIVE", "TRIAL"].includes(tenant.status)) {
     return NextResponse.json({ error: "Rental business is unavailable." }, { status: 404 });
-  }
-
-  if (await isTenantTrialReadOnly(tenant.id)) {
-    return NextResponse.json({ error: "This rental business is temporarily not accepting new booking requests. Please contact the business directly." }, { status: 423 });
   }
 
   const name = typeof body?.name === "string" ? body.name.trim() : "";

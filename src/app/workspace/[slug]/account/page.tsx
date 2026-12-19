@@ -17,7 +17,7 @@ type AccountData = {
     referralsSent: { id: string; referredBusiness: string; status: string; registeredAt: string; expiresAt: string; qualifiedAt: string | null; rewardedAt: string | null }[];
     referralReceived: null | { status: string; registeredAt: string; expiresAt: string; qualifiedAt: string | null; rewardedAt: string | null; referrerBusiness: string };
   };
-  subscription: null | { tier: string; status: string; currentPeriodStart: string | null; currentPeriodEnd: string | null; trialEndsAt: string | null; referralCreditMonths: number; plan: { name: string; monthlyPrice: number; maxVehicles: number | null; maxBranches: number | null; maxStaff: number | null } };
+  subscription: null | { tier: string; status: string; currentPeriodStart: string | null; currentPeriodEnd: string | null; referralCreditMonths: number; plan: { name: string; monthlyPrice: number; maxVehicles: number | null; maxBranches: number | null; maxStaff: number | null } };
   plans: { tier: string; name: string; monthlyPrice: number; maxVehicles: number | null; maxBranches: number | null; maxStaff: number | null }[];
   billingRecords: { id: string; description: string; reference: string | null; amount: number; currency: string; status: string; issuedAt: string; dueAt: string | null; paidAt: string | null }[];
   requests: { id: string; currentTier: string; requestedTier: string; status: string; createdAt: string }[];
@@ -27,7 +27,7 @@ const money = (amount: number, currency = "PHP") => new Intl.NumberFormat("en-PH
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" }) : "—";
 const titleCase = (value: string) => value.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
 const capacity = (value: number | null, tier?: string) => tier === "ENTERPRISE" ? "Custom" : value == null ? "Unlimited" : String(value);
-const planPrice = (tier: string, amount: number) => tier === "ENTERPRISE" ? "Custom pricing" : tier === "FREE" ? "Retired plan" : money(amount);
+const planPrice = (tier: string, amount: number) => tier === "ENTERPRISE" ? "Custom pricing" : tier === "FREE" ? "Free" : money(amount);
 const statusClass = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export default function AccountPage() {
@@ -133,7 +133,7 @@ export default function AccountPage() {
   const subscription = data?.subscription;
   const tier = subscription?.tier || "FREE";
   const pendingRequest = data?.requests.find(item => item.status === "PENDING");
-  const periodEnd = subscription?.currentPeriodEnd || subscription?.trialEndsAt || null;
+  const periodEnd = subscription?.currentPeriodEnd || null;
 
   return <div className="roam-app-shell">
     <WorkspaceNav slug={slug} name="Account & subscription" role="OWNER" active="account"/>
@@ -157,9 +157,9 @@ export default function AccountPage() {
           <div className="roam-account-plan-summary">
             <span>YOUR CURRENT PLAN</span>
             <strong>{subscription?.plan.name || "No plan assigned"}</strong>
-            <div className="roam-account-plan-price">{subscription ? subscription.tier === "FREE" ? "Retired plan" : subscription.tier === "ENTERPRISE" ? "Custom pricing" : <>{money(subscription.plan.monthlyPrice)}<small>/ month</small></> : "Contact ROAM support"}</div>
+            <div className="roam-account-plan-price">{subscription ? subscription.tier === "FREE" ? "Free" : subscription.tier === "ENTERPRISE" ? "Custom pricing" : <>{money(subscription.plan.monthlyPrice)}<small>/ month</small></> : "Contact ROAM support"}</div>
             <span className={"roam-account-status " + statusClass(subscription?.status || data.tenant.status)}><i/> {titleCase(subscription?.status || data.tenant.status)}</span>
-            {periodEnd && <small className="roam-account-renewal">{subscription?.trialEndsAt && !subscription.currentPeriodEnd ? "Trial ends" : "Current period ends"} · {date(periodEnd)}</small>}
+            {periodEnd && <small className="roam-account-renewal">Current period ends · {date(periodEnd)}</small>}
           </div>
         </section>
 

@@ -1,0 +1,198 @@
+# ROAM PH — Technical Product Roadmap
+
+**Product:** Rental Operations and Asset Management  
+**Repository:** `engrken/roam`  
+**Primary branch:** `main`  
+**Product model:** Permanent Freemium Workspace + staged vehicle-rental marketplace  
+**Technology:** Next.js App Router, TypeScript, React, Prisma, Neon PostgreSQL, Vercel  
+**Default currency/timezone:** PHP (₱), Asia/Manila
+
+## Product direction
+
+ROAM has two connected product surfaces:
+
+1. **ROAM Workspace** — fleet, branch, customer, booking, rental-payment verification, maintenance, expenses, and business reporting for independent vehicle owners and rental businesses.
+2. **ROAM Marketplace** — public discovery and, later, transactional rental booking across participating Hosts and their eligible vehicles.
+
+The two surfaces have separate commercial boundaries. Workspace subscriptions are not marketplace commissions. Tenant rental payments remain payable to each Host unless a later, separately approved payment architecture is introduced. ROAM must not pool rental funds in the existing manual tenant-payment workflow.
+
+## Current repository foundation
+
+Existing implementation includes multi-tenant workspaces; Owner/Admin/Manager/Staff roles; fleet, branch, customer and booking management; flexible rental pricing; public customer booking pages; private payment proof submission and manual verification; financial analytics; maintenance and service records; Host interest capture; private Host/listing drafts; preliminary admin review; marketplace inquiries, availability blocks, quotation snapshots, and notification/audit foundations.
+
+The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
+
+## Subscription and entitlement policy
+
+### Permanent Free
+
+Every newly created workspace starts as:
+- Tenant status: `ACTIVE`
+- Subscription tier: `FREE`
+- Subscription status: `active`
+- No trial start/end, no grace period, and no trial-based read-only mode
+
+Initial Free capacity:
+- 1 active vehicle
+- 1 active branch, including the Main Branch created at signup
+- 1 workspace member (the owner)
+
+Free users may manage their included Main Branch. Additional branches, Pro reporting, and Business team access remain tier-gated.
+
+### Paid catalog
+
+The initial pricing baseline in the repository is Starter ₱99/month, Pro ₱499/month, Business ₱999/month, and Enterprise custom. The live Plan catalog is authoritative; production values must be checked from the deployed database before pricing or capacity is represented as confirmed.
+
+Repository fallback capacities used only when a paid Plan row is missing:
+
+| Plan | Vehicles | Branches | Staff/member allowance |
+|---|---:|---:|---:|
+| FREE | 1 | 1 | 1 |
+| STARTER | 2 | 1 | 1 |
+| PRO | 5 | 2 | 1 |
+| BUSINESS | 15 | 3 | 8 |
+| ENTERPRISE | Custom | Custom | Custom |
+
+Existing administrator-configured paid-plan prices and capacities must not be overwritten by workspace signup seeding.
+
+### Downgrade and migration safety
+
+- Keep existing paid subscriptions and their current billing periods.
+- Convert only subscriptions created under the known versioned 14-day Starter trial policy.
+- Do not automatically downgrade legacy or custom-tier subscriptions with a different trial-policy version.
+- Preserve all fleet, booking, customer, payment, refund, audit, referral, and document records.
+- Preserve active bookings even when current resource counts exceed a downgraded plan's allowance.
+- Block additions/reactivations above limits; never delete excess records automatically.
+- Track bulk conversion in Prisma migration history; interactive plan changes and payment decisions remain recorded in platform audit history.
+- Keep historical trial columns until a separate schema cleanup is reviewed; they may be needed to restore or reconcile older pending billing submissions.
+
+## Development phases
+
+### FM-01 — Permanent Freemium Foundation
+**Priority: Critical**
+
+- Reactivate the existing FREE Plan row rather than creating a duplicate.
+- New workspace signup assigns FREE and ACTIVE, with no trial dates.
+- Keep paid plan values managed by platform admins.
+- Centralize plan tier ordering and entitlement checks.
+- Enforce vehicle and branch capacity on the server in transactions using per-tenant advisory locks.
+- Allow Free users to view and edit the included Main Branch; enforce the one-active-branch limit.
+- Include Free in public and account plan catalogs.
+- Update workspace, pricing, and platform-admin interfaces.
+- Retire trial expiry/read-only behavior and trial notification emails.
+- Keep paid renewal reminders, payment submission expiry, manual payment review, referrals, and refund workflows intact.
+- Preserve pending Starter-trial payment submissions for review; approval keeps the requested paid tier, while rejection or expiry returns the workspace to permanent Free.
+- Add migration, plan entitlement, and regression tests.
+
+**Acceptance:** A newly created workspace receives a permanent Free subscription, can manage one active vehicle and its Main Branch, cannot exceed Free limits through concurrent API requests, and can request an upgrade without losing data.
+
+### FM-02 — Central Entitlements and Plan Administration
+**Priority: High**
+
+- Consolidate resource and feature gates into shared server-side entitlement policies.
+- Standardize errors such as `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`.
+- Make downgrades non-destructive and booking-safe.
+- Make Free fixed-price/fixed-capacity in the admin plan editor; paid catalog values remain editable.
+- Audit all API routes and direct data mutations for plan-limit bypasses.
+
+### MP-01 — Host Verification and Listing Quality
+**Priority: High**
+
+- Separate preliminary screening from verified Host status.
+- Add role-appropriate identity, business, vehicle authorization/ownership, registration, insurance, and required-document review.
+- Track document expiry, reviewer identity, timestamps, and Host-facing reasons.
+- Add listing image galleries with moderation and upload metadata.
+- Keep identity and verification documents private; expose only approved public listing media.
+- Mask plates and private contact/business data from public pages.
+- Automatically unpublish listings when a Host or vehicle becomes ineligible.
+
+### MP-02 — Public Marketplace Discovery
+**Priority: High**
+
+- Complete search by city/province, vehicle type, make, model, and price.
+- Add filters for self-drive/with-driver, rate period, seats, transmission, delivery, and listing availability.
+- Add sorting, pagination, SEO metadata, city/category landing pages, and responsive listing cards.
+- Complete public listing detail pages with photos, rates, deposits, usage policies, Host profile, and pickup area.
+- Add inquiry abuse prevention, rate limits, verified contact where appropriate, deduplication, and durable Host notifications.
+
+**Launch gates:** Public publication requires approved listing moderation, Host eligibility, privacy review, and complete Terms/Host agreement. Public inquiry submission requires abuse prevention, notification delivery/retry, and a staffed Host operations process. Keep both public marketplace flags disabled until separately approved.
+
+### MP-03 — Transactional Booking Engine
+**Priority: High; depends on MP-01 and MP-02**
+
+- Convert inquiry and quotation acceptance into real booking records.
+- Model marketplace source and renter identity without weakening tenant boundaries.
+- Implement idempotent booking creation, expiring holds, conflict-safe reservations, cancellations, rescheduling, and immutable price/terms snapshots.
+- Preserve Host review/acceptance and renter agreement acceptance.
+- Ensure two renters cannot reserve the same vehicle for overlapping periods.
+- Reuse existing booking and inspection workflows where safe; add cross-tenant marketplace transaction models only where the current tenant-owned Booking model cannot represent the workflow securely.
+
+### MP-04 — Marketplace Payments and Monetization
+**Priority: High; depends on MP-03 and legal/payment readiness**
+
+- First validate booking through direct-to-Host payment and existing manual verification patterns.
+- Evaluate a suitable licensed Philippines payment provider only after defining payment flow, recipient of funds, refund owner, deposit handling, chargebacks, settlement, payout, reconciliation, and ROAM fees.
+- Keep subscription billing, tenant rental ledgers, and marketplace transaction/commission ledgers separate.
+- Consider marketplace commissions, promoted listings, premium Host tools, partnerships, and enterprise fleet arrangements after transaction operations are reliable.
+- Do not add a payment gateway or begin pooling rental funds without separate approval.
+
+### WS-02 — Workspace Operations Enhancements
+**Priority: Medium**
+
+- Vehicle document and registration/insurance expiry reminders.
+- Utilization and fleet-cost analysis.
+- Improved booking reschedule/cancellation and digital rental agreements.
+- Customer communication history and document privacy controls.
+- Deposit liability, refund, expense, and profitability reporting.
+- Granular staff permissions and auditable staff actions.
+- Reliable in-app/email pickup, return, maintenance, and document-expiry notifications.
+
+### ADV-01 — Advanced Features
+**Priority: Later**
+
+- Maps and approximate nearby search.
+- Reviews and ratings with moderation.
+- Coupons, campaigns, and Host promotions.
+- Corporate/group rental requests.
+- Partner APIs and approved integrations.
+- GPS/IoT as a separate access-controlled subsystem.
+- PWA/mobile enhancements and advanced analytics.
+
+## Architecture and security principles
+
+Maintain a modular monolith until real workload and operational constraints justify another architecture. Keep domain boundaries around identity/tenancy, subscriptions/entitlements, fleet, bookings, marketplace discovery, Host verification, marketplace transactions, payments/finance, notifications, and platform administration.
+
+Continue enforcing:
+- Tenant-scoped reads and writes on the server.
+- Zod validation and role/permission checks.
+- Transactional booking overlap protection and idempotency.
+- Transactional capacity enforcement.
+- Private document upload and access controls.
+- Decimal money values, UTC storage, and Asia/Manila presentation.
+- Auditable admin decisions and billing actions.
+- Rate-limited public endpoints and abuse protection.
+- Backups and tested restore procedures.
+- Legal retention, consent, privacy, and incident-response requirements.
+
+## Release and operational gates
+
+- Work in a feature branch and use PR CI; do not create Vercel preview deployments.
+- Run Prisma validation/generation, typecheck, lint, tests, and production build.
+- Test migrations on an isolated Neon branch based on production data.
+- Obtain a fresh production snapshot before any production migration.
+- Do not reset production or rewrite financial history.
+- Deploy only after migration compatibility and CI pass; verify Vercel production Ready and smoke-test the live domain.
+- Keep the public marketplace flags disabled until the relevant launch gates are approved.
+- Monitor Neon usage and Vercel Hobby constraints; upgrade hosting before commercial operation requiring it.
+
+## Immediate milestone: FM-01
+
+Complete Free signup, fixed Free capacity, branch access, vehicle concurrency, account/pricing/admin UI, retired trial lifecycle, migration guard, and regression checks. Do not include marketplace publication, transactional booking, or payment gateway activation in this milestone.
+
+### Legacy Enterprise disposition for FM-01
+
+The production audit identified two existing `trialPolicyVersion = 0` Enterprise subscriptions: one `trialing` and one `manual_review`. Their historical `trialEndsAt` and `currentPeriodEnd` values are December 3, 2026, and the audit found no billing records, payment submissions, plan-change requests, or refunds for either account.
+
+**FM-01 rollout decision: grandfather both existing Enterprise tenants for this migration.** The migration leaves their subscription tier, status, plan reference, historical dates, and tenant status unchanged. This is a conservative non-downgrade decision; the absence of payment history and the age of historical dates are not sufficient grounds for an automated entitlement reduction.
+
+This exception applies only to the two already-existing policy-v0 records. It does not create a new Enterprise signup path or alter the paid plan catalog. Any later conversion, suspension, or entitlement change must be a separate, explicit, audited platform-administration decision with the affected tenant reviewed first.

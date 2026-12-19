@@ -1,0 +1,178 @@
+name: ROAM FM-01 Prisma CLI rehearsal
+
+on:
+  push:
+    branches:
+      - feat/freemium-foundation-2026-12
+    paths:
+      - .github/workflows/fm01-prisma-cli-rehearsal.yml
+      - prisma/schema.prisma
+      - prisma/migrations/20261218000000_permanent_freemium/migration.sql
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roam-fm01-prisma-cli-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    name: Rehearse FM-01 on isolated Neon branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ROAMDB_POSTGRES_PRISMA_URL: ${{ secrets.ROAM_FM01_REHEARSAL_DATABASE_URL }}
+      ROAMDB_DATABASE_URL_UNPOOLED: ${{ secrets.ROAM_FM01_REHEARSAL_DATABASE_URL }}
+
+    steps:
+      - name: Verify isolated Neon endpoint secret
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const raw = process.env.ROAMDB_POSTGRES_PRISMA_URL;
+          if (!raw) {
+            throw new Error(
+              "Missing repository Actions secret ROAM_FM01_REHEARSAL_DATABASE_URL. " +
+              "Set it to the direct (non-pooled) connection URL for the isolated FM-01 rehearsal branch."
+            );
+          }
+
+          const url = new URL(raw);
+          const expectedHost = "ep-blue-voice-aonzz1sp.c-2.ap-southeast-1.aws.neon.tech";
+          if (url.protocol !== "postgresql:") {
+            throw new Error("The rehearsal secret must use the postgresql:// scheme.");
+          }
+          if (url.hostname !== expectedHost) {
+            throw new Error("Refusing to connect: the secret does not target the isolated FM-01 rehearsal endpoint.");
+          }
+          if (url.hostname.includes("-pooler")) {
+            throw new Error("Use the direct, non-pooled Neon connection URL for Prisma migrate deploy.");
+          }
+          if (process.env.ROAMDB_DATABASE_URL_UNPOOLED !== raw) {
+            throw new Error("Prisma directUrl and url must both target the same isolated rehearsal database.");
+          }
+          console.log("Confirmed the connection target is the isolated FM-01 Neon endpoint.");
+          NODE
+
+      - name: Check out the exact commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --package-lock=false --prefer-offline --no-audit --no-fund
+
+      - name: Validate Prisma schema and generate client
+        run: npx prisma validate && npm run db:generate
+
+      - name: Verify Prisma CLI engine
+        run: npx prisma --version
+
+      - name: Confirm FM-01 is the only pending migration
+        shell: bash
+        run: |
+          set +e
+          status="$(npx prisma migrate status --schema prisma/schema.prisma 2>&1)"
+          status_exit=$?
+          set -e
+          printf '%s\n' "$status"
+
+          if ! printf '%s\n' "$status" | grep -Eiq 'have not yet been applied|not yet been applied'; then
+            echo "::error::Prisma did not report the expected pending-migration state."
+            exit "${status_exit:-1}"
+          fi
+
+          pending="$(printf '%s\n' "$status" | grep -Eo '[0-9]{14}_[A-Za-z0-9_]+' | sort -u || true)"
+          expected="20261218000000_permanent_freemium"
+          if [[ "$pending" != "$expected" ]]; then
+            echo "::error::Refusing deployment. Expected only $expected to be pending; found: $pending"
+            exit 1
+          fi
+          echo "Preflight passed: FM-01 is the only pending migration."
+
+      - name: Run Prisma migrate deploy
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Confirm Prisma migration history is clean
+        shell: bash
+        run: |
+          set -euo pipefail
+          status="$(npx prisma migrate status --schema prisma/schema.prisma 2>&1)"
+          printf '%s\n' "$status"
+          if ! printf '%s\n' "$status" | grep -Fq "Database schema is up to date"; then
+            echo "::error::Prisma migration status did not report an up-to-date schema."
+            exit 1
+          fi
+
+      - name: Verify FM-01 data invariants
+        run: |
+          node --input-type=module <<'NODE'
+          import { PrismaClient } from "@prisma/client";
+
+          const prisma = new PrismaClient();
+          try {
+            const plans = await prisma.$queryRaw`
+              SELECT "id", "name", "active", "maxVehicles", "maxBranches", "maxStaff"
+              FROM "Plan"
+              WHERE "tier"::text = 'FREE'
+            `;
+            const tenantDefaults = await prisma.$queryRaw`
+              SELECT column_default
+              FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'Tenant'
+                AND column_name = 'status'
+            `;
+            const legacy = await prisma.$queryRaw`
+              SELECT
+                COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE "status" = 'trialing')::int AS trialing,
+                COUNT(*) FILTER (WHERE "status" = 'manual_review')::int AS manual_review,
+                COUNT(*) FILTER (WHERE "trialPolicyVersion" = 0)::int AS policy_v0
+              FROM "Subscription"
+              WHERE "tier"::text = 'ENTERPRISE'
+            `;
+            const ledger = await prisma.$queryRaw`
+              SELECT COUNT(*)::int AS total
+              FROM "_prisma_migrations"
+              WHERE migration_name = '20261218000000_permanent_freemium'
+                AND finished_at IS NOT NULL
+                AND rolled_back_at IS NULL
+            `;
+
+            const free = plans[0];
+            const issues = [];
+            if (plans.length !== 1) issues.push("expected exactly one Free Plan row");
+            if (free && (free.name !== "Free" || free.active !== true ||
+                Number(free.maxVehicles) !== 1 || Number(free.maxBranches) !== 1 ||
+                Number(free.maxStaff) !== 1)) {
+              issues.push("Free Plan must be active with 1 vehicle / 1 branch / 1 staff");
+            }
+            if (!tenantDefaults[0]?.column_default?.includes("ACTIVE")) {
+              issues.push("Tenant.status database default must be ACTIVE");
+            }
+            if (Number(legacy[0]?.total) !== 2 ||
+                Number(legacy[0]?.trialing) !== 1 ||
+                Number(legacy[0]?.manual_review) !== 1 ||
+                Number(legacy[0]?.policy_v0) !== 2) {
+              issues.push("the two legacy policy-v0 Enterprise subscriptions must remain unchanged");
+            }
+            if (Number(ledger[0]?.total) !== 1) {
+              issues.push("FM-01 must have exactly one successful Prisma migration ledger row");
+            }
+
+            if (issues.length) {
+              for (const issue of issues) console.error(`::error::${issue}`);
+              process.exitCode = 1;
+            } else {
+              console.log("FM-01 verified: Free Plan active at 1/1/1, Tenant default ACTIVE, both legacy Enterprise subscriptions preserved, and exactly one successful Prisma ledger row.");
+            }
+          } finally {
+            await prisma.$disconnect();
+          }
+          NODE

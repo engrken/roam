@@ -42,7 +42,6 @@ export async function GET(_request: NextRequest, { params }: Context) {
       subscription: tenant.subscription ? {
         tier: tenant.subscription.tier, status: tenant.subscription.status,
         currentPeriodStart: tenant.subscription.currentPeriodStart, currentPeriodEnd: tenant.subscription.currentPeriodEnd,
-        trialEndsAt: tenant.subscription.trialEndsAt,
         plan: { ...tenant.subscription.plan, monthlyPrice: Number(tenant.subscription.plan.monthlyPrice) },
       } : null,
       invitations: tenant.invitations,
@@ -115,7 +114,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     data.timezone = body.timezone;
   }
   if (body.status !== undefined) {
-    if (!["TRIAL", "ACTIVE", "SUSPENDED", "CANCELLED"].includes(body.status)) return NextResponse.json({ error: "Choose a valid workspace status." }, { status: 400 });
+    if (!["ACTIVE", "SUSPENDED", "CANCELLED"].includes(body.status)) return NextResponse.json({ error: "Choose a valid workspace status." }, { status: 400 });
     data.status = body.status;
   }
   if (!Object.keys(data).length) return NextResponse.json({ error: "No supported tenant changes were provided." }, { status: 400 });

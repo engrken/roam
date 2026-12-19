@@ -46,15 +46,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const result = await prisma.$transaction(async tx => {
       await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "subscription-payment:" + access.tenant.id);
-      const [tenant, subscription, pending] = await Promise.all([
+      const [tenant, subscription, pending, pendingChange] = await Promise.all([
         tx.tenant.findUnique({ where: { id: access.tenant.id }, select: { status: true } }),
         tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, include: { plan: { select: { monthlyPrice: true } } } }),
         tx.subscriptionPaymentSubmission.findFirst({ where: { tenantId: access.tenant.id, status: "PENDING" }, select: { id: true } }),
+        tx.subscriptionChangeRequest.findFirst({ where: { tenantId: access.tenant.id, status: "PENDING" }, select: { id: true } }),
       ]);
       if (!tenant || !subscription) throw new Error("SUBSCRIPTION_NOT_FOUND");
       if (subscription.tier === "FREE" || Number(subscription.plan.monthlyPrice) <= 0) throw new Error("COMPLIMENTARY_PLAN");
       if (amount < Number(subscription.plan.monthlyPrice)) throw new Error("PAYMENT_BELOW_PLAN_PRICE");
       if (pending) throw new Error("PAYMENT_ALREADY_PENDING");
+      if (pendingChange) throw new Error("SUBSCRIPTION_CHANGE_PENDING");
       const provisionalUntil = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
       const submission = await tx.subscriptionPaymentSubmission.create({
         data: {
@@ -89,6 +91,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (code === "COMPLIMENTARY_PLAN") return NextResponse.json({ error: "Your complimentary plan does not require payment." }, { status: 400 });
     if (code === "PAYMENT_BELOW_PLAN_PRICE") return NextResponse.json({ error: "The submitted amount must cover at least one month of your current plan." }, { status: 400 });
     if (code === "PAYMENT_ALREADY_PENDING") return NextResponse.json({ error: "You already have a payment awaiting review." }, { status: 409 });
+    if (code === "SUBSCRIPTION_CHANGE_PENDING") return NextResponse.json({ error: "Resolve your pending subscription change request before submitting a payment." }, { status: 409 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "That transaction reference has already been submitted for this payment method." }, { status: 409 });
     console.error("Subscription payment submission failed", error);
     return NextResponse.json({ error: "Unable to submit your payment details." }, { status: 500 });

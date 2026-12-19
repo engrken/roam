@@ -81,13 +81,13 @@ export default function AdminPage() {
   }, [tenants]);
   const maxRegistrations = Math.max(1, ...registrationTrend.map(item => item.count));
   const planMix = useMemo(() => {
-    const tiers = ["STARTER", "PRO", "BUSINESS", "ENTERPRISE"];
+    const tiers = ["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"];
     const counts = tiers.map(tier => ({ tier, count: tenants.filter(tenant => tenant.subscription?.tier === tier).length }));
     counts.push({ tier: "UNASSIGNED", count: tenants.filter(tenant => !tenant.subscription).length });
     return counts;
   }, [tenants]);
   const statusMix = useMemo(() => [
-    { label: "Trial", key: "TRIAL", color: "#38bdf8", count: tenants.filter(t => t.status === "TRIAL").length },
+    { label: "Legacy trial", key: "TRIAL", color: "#38bdf8", count: tenants.filter(t => t.status === "TRIAL").length },
     { label: "Active", key: "ACTIVE", color: "#34d399", count: tenants.filter(t => t.status === "ACTIVE").length },
     { label: "Suspended", key: "SUSPENDED", color: "#fbbf24", count: tenants.filter(t => t.status === "SUSPENDED").length },
     { label: "Closed", key: "CANCELLED", color: "#fb7185", count: tenants.filter(t => t.status === "CANCELLED").length },
@@ -240,7 +240,7 @@ export default function AdminPage() {
         </div>
         <div className="grid gap-3 border-b border-white/10 p-4 sm:grid-cols-[minmax(220px,1fr)_190px]">
           <label className="text-xs text-slate-400">Search tenants<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Business, workspace slug, email or phone" className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-cyan-300 focus:outline-none"/></label>
-          <label className="text-xs text-slate-400">Filter by status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)} className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white"><option value="ALL">All statuses</option><option value="TRIAL">Trial</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="CANCELLED">Cancelled</option></select></label>
+          <label className="text-xs text-slate-400">Filter by status<select value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)} className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-sm text-white"><option value="ALL">All statuses</option><option value="TRIAL">Legacy trial</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option><option value="CANCELLED">Cancelled</option></select></label>
         </div>
         {error && <div role="alert" className="m-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/20 bg-red-950/60 p-3 text-sm text-red-200"><span>{error}</span><button onClick={() => void load()} disabled={loading} className="rounded-lg border border-red-200/20 px-3 py-2 text-xs font-semibold hover:bg-red-200/10 disabled:opacity-50">{loading ? "Retrying…" : "Retry"}</button></div>}
         {filteredTenants.length === 0 ? <div className="p-10 text-center"><Building2 className="mx-auto mb-3 text-slate-600" size={28}/><p className="font-medium text-slate-300">{tenants.length ? "No tenants match your filters." : "No tenant workspaces registered yet."}</p><p className="mt-1 text-xs text-slate-500">{tenants.length ? "Try another search or status filter." : "New rental businesses will appear here after registration."}</p></div> : <>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
 import { addCalendarMonths, grantReferralMonth } from "@/lib/referrals";
-import { expirePendingSubscriptionPayments, notifySubscriptionPayment } from "@/lib/subscription-payments";
+import { expirePendingSubscriptionPayments, notifySubscriptionPayment, restoreSubscriptionAfterFailedPayment } from "@/lib/subscription-payments";
 import { sendReferralRewardEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
@@ -100,8 +100,14 @@ export async function PATCH(request: NextRequest) {
         let referralQualified = false;
         let referrerTenantId: string | null = null;
         if (decision === "APPROVED") {
+          const pendingChange = await tx.subscriptionChangeRequest.findFirst({
+            where: { tenantId: item.tenantId, status: "PENDING" },
+            select: { id: true },
+          });
+          if (pendingChange) throw new Error("SUBSCRIPTION_CHANGE_PENDING");
           const subscription = await tx.subscription.findUnique({ where: { tenantId: item.tenantId }, include: { plan: { select: { name: true, monthlyPrice: true, active: true } }, tenant: { select: { currency: true } } } });
           if (!subscription || !subscription.plan.active) throw new Error("PLAN_UNAVAILABLE");
+          if (subscription.tier === "FREE") throw new Error("FREE_PLAN_PAYMENT");
           if (Number(submission.amount) < Number(subscription.plan.monthlyPrice)) throw new Error("PAYMENT_BELOW_PRICE");
           const paidCount = await tx.billingRecord.count({ where: { tenantId: item.tenantId, status: "PAID" } });
           const periodStart = subscription.currentPeriodEnd && subscription.currentPeriodEnd > now ? subscription.currentPeriodEnd : now;
@@ -133,19 +139,11 @@ export async function PATCH(request: NextRequest) {
           });
           await tx.subscription.update({
             where: { tenantId: item.tenantId },
-            data: { status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, trialEndsAt: null, trialGraceEndsAt: null, referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null },
+            data: { status: "active", currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, trialEndsAt: null, trialGraceEndsAt: null, trialPolicyVersion: 2, referralCreditMonths: 0, renewalReminderSentAt: null, renewalOverdueNoticeSentAt: null },
           });
           await tx.tenant.update({ where: { id: item.tenantId }, data: { status: "ACTIVE" } });
         } else {
-          await tx.subscription.updateMany({
-            where: { tenantId: item.tenantId, status: "payment_pending" },
-            data: {
-              status: item.previousSubscriptionStatus, currentPeriodStart: item.previousCurrentPeriodStart,
-              currentPeriodEnd: item.previousCurrentPeriodEnd, trialEndsAt: item.previousTrialEndsAt,
-              trialGraceEndsAt: item.previousTrialGraceEndsAt,
-            },
-          });
-          await tx.tenant.update({ where: { id: item.tenantId }, data: { status: item.previousTenantStatus } });
+          await restoreSubscriptionAfterFailedPayment(tx, item);
         }
         const updated = await tx.subscriptionPaymentSubmission.updateMany({
           where: { id: submissionId, status: "PENDING", provisionalUntil: { gt: now } },
@@ -167,6 +165,8 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: "The provisional access period has expired. The previous subscription state has been restored." }, { status: 409 });
       }
       if (code === "PLAN_UNAVAILABLE") return NextResponse.json({ error: "The tenant's assigned plan is no longer available." }, { status: 409 });
+      if (code === "SUBSCRIPTION_CHANGE_PENDING") return NextResponse.json({ error: "Resolve the pending subscription change request before approving this payment." }, { status: 409 });
+      if (code === "FREE_PLAN_PAYMENT") return NextResponse.json({ error: "The subscription is currently on Free, so this submission cannot be approved. Reject it or allow it to expire, then assign a paid plan before accepting a new payment." }, { status: 409 });
       if (code === "PAYMENT_BELOW_PRICE") return NextResponse.json({ error: "The submitted amount is below the current plan's monthly price." }, { status: 400 });
       if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "A billing reference conflict prevented approval." }, { status: 409 });
       console.error("Subscription payment review failed", error);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageFleet, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
+import { isPlanLimitReached, planLimitOrFallback } from "@/lib/plan-limits";
 
 export const runtime = "nodejs";
 const types = ["MOTORCYCLE","SCOOTER","SEDAN","HATCHBACK","SUV","MPV","VAN","PICKUP","BUS","TRUCK","OTHER"] as const;
@@ -76,17 +77,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (make.length < 2 || model.length < 1 || plateNumber.length < 2 || plateNumber.length > 20 || !types.includes(type) || !Number.isFinite(dailyRate) || dailyRate < 0 || (!selfDriveEnabled && !withDriverEnabled) || (withDriverEnabled && (withDriverDailyRate === null || !Number.isFinite(withDriverDailyRate) || withDriverDailyRate < 0)) || !extraPricesValid || (year !== null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 1))) {
     return NextResponse.json({ error: "Enter a valid vehicle type, make, model, plate number, year, and daily rate." }, { status: 400 });
   }
-  const plan = await prisma.subscription.findUnique({ where: { tenantId: access.tenant.id }, include: { plan: true } });
-  const count = await prisma.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } });
-  if (plan?.plan.maxVehicles != null && count >= plan.plan.maxVehicles) {
-    return NextResponse.json({ error: `Your ${plan.plan.name} plan allows up to ${plan.plan.maxVehicles} active vehicles. Upgrade your plan to add more.` }, { status: 403 });
-  }
   const branchId = typeof body.branchId === "string" && body.branchId ? body.branchId : null;
   if (branchId && !await prisma.branch.findFirst({ where: { id: branchId, tenantId: access.tenant.id, isActive: true } })) {
     return NextResponse.json({ error: "Choose a branch in this workspace." }, { status: 400 });
   }
   try {
     const vehicle = await prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "vehicle-limit:" + access.tenant.id);
+      const [plan, activeCount] = await Promise.all([
+        tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { name: true, maxVehicles: true } } } }),
+        tx.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } }),
+      ]);
+      const limit = planLimitOrFallback(plan?.plan.maxVehicles, 1);
+      if (isPlanLimitReached(limit, activeCount)) return { limit: plan?.plan.name || "Free", maximum: limit };
       const created = await tx.vehicle.create({ data: {
         tenantId: access.tenant.id, branchId, type, make, model, plateNumber, year,
         color: typeof body.color === "string" ? body.color.trim().slice(0, 40) : null,
@@ -103,9 +106,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         action: "vehicle.created", targetType: "vehicle", targetId: created.id,
         details: { make, model, plateNumber, branchId },
       });
-      return created;
+      return { vehicle: created };
     });
-    return NextResponse.json({ vehicle: { id: vehicle.id, make: vehicle.make, model: vehicle.model, plateNumber: vehicle.plateNumber } }, { status: 201 });
+    if ("limit" in vehicle) return NextResponse.json({
+      error: `Your ${vehicle.limit} plan allows up to ${vehicle.maximum} active vehicles. Upgrade your plan to add more.`,
+      code: "VEHICLE_LIMIT_REACHED",
+    }, { status: 403 });
+    return NextResponse.json({ vehicle: { id: vehicle.vehicle.id, make: vehicle.vehicle.make, model: vehicle.vehicle.model, plateNumber: vehicle.vehicle.plateNumber } }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "A vehicle with this plate number may already exist in this workspace." }, { status: 409 });
   }
@@ -128,24 +135,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     const current = await prisma.vehicle.findFirst({ where: { id, tenantId: access.tenant.id }, select: { status: true } });
     if (!current) return NextResponse.json({ error: "Vehicle not found." }, { status: 404 });
-    if (current.status === "INACTIVE" && body.status !== "INACTIVE") {
-      const plan = await prisma.subscription.findUnique({ where: { tenantId: access.tenant.id }, include: { plan: true } });
-      const activeCount = await prisma.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } });
-      if (plan?.plan.maxVehicles != null && activeCount >= plan.plan.maxVehicles) {
-        return NextResponse.json({ error: `Your ${plan.plan.name} plan allows up to ${plan.plan.maxVehicles} active vehicles. Upgrade your plan to reactivate this vehicle.` }, { status: 403 });
-      }
-    }
     const result = await prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe("SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked", "vehicle-limit:" + access.tenant.id);
+      const latest = await tx.vehicle.findFirst({ where: { id, tenantId: access.tenant.id }, select: { status: true } });
+      if (!latest) return { missing: true as const };
+      if (latest.status === "INACTIVE" && body.status !== "INACTIVE") {
+        const [plan, activeCount] = await Promise.all([
+          tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { plan: { select: { name: true, maxVehicles: true } } } }),
+          tx.vehicle.count({ where: { tenantId: access.tenant.id, status: { not: "INACTIVE" } } }),
+        ]);
+        const limit = planLimitOrFallback(plan?.plan.maxVehicles, 1);
+        if (isPlanLimitReached(limit, activeCount)) {
+          return { limit: true as const, planName: plan?.plan.name || "Free", maximum: limit };
+        }
+      }
       const updated = await tx.vehicle.updateMany({ where: { id, tenantId: access.tenant.id }, data: { status: body.status } });
-      if (!updated.count) return false;
+      if (!updated.count) return { missing: true as const };
       await recordWorkspaceAudit(tx, {
         tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
         action: "vehicle.status_changed", targetType: "vehicle", targetId: id,
-        details: { fromStatus: current.status, toStatus: body.status },
+        details: { fromStatus: latest.status, toStatus: body.status },
       });
-      return true;
+      return { updated: true as const };
     });
-    if (!result) return NextResponse.json({ error: "Vehicle not found." }, { status: 404 });
+    if ("missing" in result) return NextResponse.json({ error: "Vehicle not found." }, { status: 404 });
+    if ("limit" in result) return NextResponse.json({
+      error: `Your ${result.planName} plan allows up to ${result.maximum} active vehicles. Upgrade your plan to reactivate this vehicle.`,
+      code: "VEHICLE_LIMIT_REACHED",
+    }, { status: 403 });
     return NextResponse.json({ vehicle: { id, status: body.status } });
   }
 

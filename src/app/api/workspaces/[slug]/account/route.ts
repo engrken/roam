@@ -21,7 +21,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         subscription: { include: { plan: { select: { name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true } } } },
       },
     }),
-    prisma.plan.findMany({ where: { active: true, tier: { not: "FREE" } }, orderBy: { monthlyPrice: "asc" }, select: { tier: true, name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true } }),
+    prisma.plan.findMany({ where: { active: true }, orderBy: { tier: "asc" }, select: { tier: true, name: true, monthlyPrice: true, maxVehicles: true, maxBranches: true, maxStaff: true } }),
     prisma.billingRecord.findMany({ where: { tenantId: access.tenant.id }, orderBy: { issuedAt: "desc" }, take: 50 }),
     prisma.subscriptionChangeRequest.findMany({ where: { tenantId: access.tenant.id }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
@@ -47,7 +47,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       tier: tenant.subscription.tier, status: tenant.subscription.status,
       currentPeriodStart: tenant.subscription.currentPeriodStart?.toISOString() || null,
       currentPeriodEnd: tenant.subscription.currentPeriodEnd?.toISOString() || null,
-      trialEndsAt: tenant.subscription.trialEndsAt?.toISOString() || null,
       referralCreditMonths: tenant.subscription.referralCreditMonths,
       plan: { ...tenant.subscription.plan, monthlyPrice: Number(tenant.subscription.plan.monthlyPrice) },
     } : null,
@@ -76,29 +75,45 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (access.role !== "OWNER") return NextResponse.json({ error: "Only the workspace owner can request a subscription change." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const tier = typeof body?.tier === "string" ? body.tier : "";
-  if (!["STARTER", "PRO", "BUSINESS", "ENTERPRISE"].includes(tier)) return NextResponse.json({ error: "Choose a valid subscription tier." }, { status: 400 });
+  if (!["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"].includes(tier)) return NextResponse.json({ error: "Choose a valid subscription tier." }, { status: 400 });
 
-  const [plan, subscription, pending] = await Promise.all([
-    prisma.plan.findUnique({ where: { tier: tier as "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", active: true } }),
-    prisma.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { tier: true } }),
-    prisma.subscriptionChangeRequest.findFirst({ where: { tenantId: access.tenant.id, status: "PENDING" } }),
-  ]);
-  if (!plan) return NextResponse.json({ error: "That plan is not currently available." }, { status: 404 });
-  const currentTier = subscription?.tier || "FREE";
-  if (currentTier === tier) return NextResponse.json({ error: "Your workspace is already on this tier." }, { status: 400 });
-  if (pending) return NextResponse.json({ error: "You already have a pending subscription change request." }, { status: 409 });
+  try {
+    const change = await prisma.$transaction(async tx => {
+      await tx.$queryRawUnsafe(
+        "SELECT pg_advisory_xact_lock(hashtext($1)) IS NULL AS locked",
+        "subscription-payment:" + access.tenant.id,
+      );
+      const [plan, subscription, pending, pendingPayment] = await Promise.all([
+        tx.plan.findUnique({ where: { tier: tier as "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", active: true } }),
+        tx.subscription.findUnique({ where: { tenantId: access.tenant.id }, select: { tier: true } }),
+        tx.subscriptionChangeRequest.findFirst({ where: { tenantId: access.tenant.id, status: "PENDING" } }),
+        tx.subscriptionPaymentSubmission.findFirst({ where: { tenantId: access.tenant.id, status: "PENDING" }, select: { id: true } }),
+      ]);
+      if (!plan) throw new Error("SUBSCRIPTION_PLAN_UNAVAILABLE");
+      const currentTier = subscription?.tier || "FREE";
+      if (currentTier === tier) throw new Error("SUBSCRIPTION_TIER_UNCHANGED");
+      if (pending) throw new Error("SUBSCRIPTION_CHANGE_PENDING");
+      if (pendingPayment) throw new Error("SUBSCRIPTION_PAYMENT_PENDING");
 
-  const change = await prisma.$transaction(async tx => {
-    const created = await tx.subscriptionChangeRequest.create({
-      data: { tenantId: access.tenant.id, requestedTier: tier as "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", currentTier, requestedById: access.user.id },
-      select: { id: true, currentTier: true, requestedTier: true, status: true, createdAt: true },
+      const created = await tx.subscriptionChangeRequest.create({
+        data: { tenantId: access.tenant.id, requestedTier: tier as "FREE" | "STARTER" | "PRO" | "BUSINESS" | "ENTERPRISE", currentTier, requestedById: access.user.id },
+        select: { id: true, currentTier: true, requestedTier: true, status: true, createdAt: true },
+      });
+      await recordWorkspaceAudit(tx, {
+        tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
+        action: "subscription.change_requested", targetType: "subscriptionChangeRequest", targetId: created.id,
+        details: { fromTier: currentTier, requestedTier: tier },
+      });
+      return created;
     });
-    await recordWorkspaceAudit(tx, {
-      tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
-      action: "subscription.change_requested", targetType: "subscriptionChangeRequest", targetId: created.id,
-      details: { fromTier: currentTier, requestedTier: tier },
-    });
-    return created;
-  });
-  return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your current plan remains active until it is approved." }, { status: 201 });
+    return NextResponse.json({ request: { ...change, createdAt: change.createdAt.toISOString() }, message: "Your request has been submitted for review. Your current plan remains active until it is approved." }, { status: 201 });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "SUBSCRIPTION_PLAN_UNAVAILABLE") return NextResponse.json({ error: "That plan is not currently available." }, { status: 404 });
+    if (code === "SUBSCRIPTION_TIER_UNCHANGED") return NextResponse.json({ error: "Your workspace is already on this tier." }, { status: 400 });
+    if (code === "SUBSCRIPTION_CHANGE_PENDING") return NextResponse.json({ error: "You already have a pending subscription change request." }, { status: 409 });
+    if (code === "SUBSCRIPTION_PAYMENT_PENDING") return NextResponse.json({ error: "Resolve your pending subscription payment before requesting a plan change." }, { status: 409 });
+    console.error("Subscription change request failed", error);
+    return NextResponse.json({ error: "Unable to submit your subscription change request right now." }, { status: 500 });
+  }
 }

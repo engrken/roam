@@ -5,6 +5,14 @@
 
 This guide is for rental-business Owners and Admins setting up a ROAM Workspace for the first time.
 
+## Start with the permanent Free plan
+
+Every new ROAM Workspace starts on Free. There is no trial countdown or automatic expiration. The initial allowance is one active vehicle, one active branch (the Main Branch created during signup), and one workspace member (the owner).
+
+You can continue using the Free plan for as long as it meets your needs. Upgrade when you need additional active vehicles, branches, team members, or paid-plan features. Plan limits are checked by the server. Changing plans does not delete your existing customers, bookings, vehicles, payment history, or financial records.
+
+The Main Branch is included on Free and can be edited from Branch management. Additional active branches require a plan with more branch capacity.
+
 ## 1. Complete your business profile
 1. Open **Business settings**.
 2. Confirm your business name, contact information, currency and timezone.

@@ -6,7 +6,7 @@ import { getTenantAccess, canManageFleet, canManageWorkspaceSettings, workspaceW
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
-import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema } from "@/lib/marketplace-host";
+import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
 
 export const runtime = "nodejs";
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (writeBlock) return writeBlock;
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You cannot upload marketplace evidence." }, { status: 403 });
 
-  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+  if (!isMarketplaceHostOnboardingEnabled()) {
     return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
 

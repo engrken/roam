@@ -19,6 +19,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     select: { pathname: true, fileName: true, contentType: true, documentType: true },
   });
   if (!document) return NextResponse.json({ error: "Business verification document not found." }, { status: 404 });
+  if (!document.pathname) return NextResponse.json({ error: "This private file has been deleted under its retention schedule." }, { status: 410 });
   const privateStoreId = getMarketplacePrivateBlobStoreId();
   if (!privateStoreId) return NextResponse.json({ error: "Private business-document storage is not connected." }, { status: 503 });
 

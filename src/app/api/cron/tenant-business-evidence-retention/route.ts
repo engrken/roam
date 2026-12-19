@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
   let failed = 0;
 
   for (const document of candidates) {
-    if (!isTenantBusinessEvidencePurgeDue(document, now)) { skipped++; continue; }
+    if (!isTenantBusinessEvidencePurgeDue(document, now) || !document.pathname) { skipped++; continue; }
 
     // Claim the record before touching Blob. The updatedAt compare-and-swap
     // prevents two overlapping cron invocations from both owning the same row.

@@ -8,7 +8,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
-import { MarketplaceImageSanitizationError, MarketplaceMalwareScanError, sanitizeMarketplaceImage, scanMarketplaceEvidence } from "@/lib/marketplace-evidence-security";
+import { MarketplaceImageSanitizationError, MarketplaceMalwareScanError, sanitizeMarketplaceImage, scanMarketplaceEvidence, type MarketplaceMalwareScanResult } from "@/lib/marketplace-evidence-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  let scanResult;
+  let scanResult: MarketplaceMalwareScanResult;
   try {
     scanResult = await scanMarketplaceEvidence({
       buffer: storedBytes,

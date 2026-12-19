@@ -209,7 +209,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return { profileStatus: documentType === "BUSINESS_REGISTRATION" || detailsChanged ? "PENDING" : profile.status, document };
     });
     return NextResponse.json({ businessVerification: result }, { status: 201 });
-  } catch (error) {
+  } catch {
     if (storedPath) {
       try { await del(storedPath, { storeId: privateStoreId }); } catch { console.error("Failed to clean up an uncommitted tenant business document."); }
     }

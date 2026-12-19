@@ -92,6 +92,7 @@ export async function PATCH(request: NextRequest) {
         });
         if (!document) throw new Error("TENANT_BUSINESS_DOCUMENT_NOT_FOUND");
         if (document.deletedAt || document.status === "DELETED") throw new Error("TENANT_BUSINESS_DOCUMENT_DELETED");
+        if (document.status === "DELETING") throw new Error("TENANT_BUSINESS_DOCUMENT_DELETING");
         const saved = await tx.tenantBusinessDocument.update({
           where: { id },
           data: {
@@ -122,6 +123,7 @@ export async function PATCH(request: NextRequest) {
       const code = error instanceof Error ? error.message : "";
       if (code === "TENANT_BUSINESS_DOCUMENT_NOT_FOUND") return NextResponse.json({ error: "Business document not found." }, { status: 404 });
       if (code === "TENANT_BUSINESS_DOCUMENT_DELETED") return NextResponse.json({ error: "This file has already been deleted under its retention schedule." }, { status: 410 });
+      if (code === "TENANT_BUSINESS_DOCUMENT_DELETING") return NextResponse.json({ error: "This file is currently being securely deleted and its retention schedule cannot be changed." }, { status: 423 });
       console.error("Tenant business evidence retention update failed.");
       return NextResponse.json({ error: "Unable to update the retention schedule." }, { status: 500 });
     }

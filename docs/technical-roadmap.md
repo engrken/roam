@@ -99,6 +99,17 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Make Free fixed-price/fixed-capacity in the admin plan editor; paid catalog values remain editable.
 - Audit all API routes and direct data mutations for plan-limit bypasses.
 
+### MP-02 — Tenant Business Registration Trust Verification
+**Status: implementation prepared on `feat/tenant-business-verification-20261219`; CI and production review pending.**
+
+- Require workspace creation to submit business legal name, entity structure, registration authority/number, registered address, and a primary DTI/SEC/CDA/local/other supporting registration document.
+- Store uploaded evidence in the dedicated private evidence Blob store; apply 4 MB PDF/JPEG/PNG/WebP allow-list, signature checks, image re-encoding and upload rate limits. The no-automated-malware-scanner decision remains explicit in the upload acknowledgement and Terms.
+- Add tenant-level verification profile/document records, replacement/resubmission, audited Owner/Admin downloads and a platform-admin review queue.
+- A primary business registration approval activates `VERIFIED`; rejection changes it to `NEEDS_INFORMATION`. The trust status is fail-closed and requires an approved `BUSINESS_REGISTRATION` document.
+- Business Hosts cannot publish marketplace listings until their tenant business-registration status is verified. Public merchant cards use a platform-review badge, not a government Trustmark claim. Individual Hosts continue through their separate identity/evidence checks.
+- New tenants start with evidence pending; existing tenants without a tenant-level review record remain unverified until they submit evidence.
+- This branch is not merged or deployed. Do not collect genuine business registration records from this code until CI, private-store smoke tests, access-control negatives, retention/deletion controls and the outstanding PIA/legal/operator reviews are complete. The privacy and Terms text remains an operational draft until the operator details and formal reviews are completed.
+
 ### MP-01 — Host Verification and Listing Quality
 **Priority: High**
 

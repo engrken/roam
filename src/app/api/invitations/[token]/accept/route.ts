@@ -62,7 +62,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         : null;
       const effectiveTier = getEffectivePlanTier(subscription, pendingPayment);
       if (!hasMinimumPlanTier(effectiveTier, "BUSINESS")) {
-        return { error: "Team management is available on the Business plan and above after payment verification. Ask the workspace owner to restore the required plan before accepting." };
+        return {
+          error: "Team management is available on the Business plan and above after payment verification. Ask the workspace owner to restore the required plan before accepting.",
+          code: "FEATURE_NOT_AVAILABLE" as const,
+          feature: "TEAM_MANAGEMENT" as const,
+          minimumTier: "BUSINESS" as const,
+        };
       }
       const limits = getEffectivePlanLimits(subscription, pendingPayment);
       if (isPlanLimitReached(limits.maxStaff, memberCount + otherPendingInvitations)) {
@@ -83,7 +88,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       });
       return { slug: invitation.tenant.slug, name: invitation.tenant.name };
     });
-    if ("error" in result) return NextResponse.json({ error: result.error }, { status: 409 });
+    if ("error" in result) {
+      return NextResponse.json({
+        error: result.error,
+        ...("code" in result ? {
+          code: result.code,
+          feature: "feature" in result ? result.feature : undefined,
+          minimumTier: "minimumTier" in result ? result.minimumTier : undefined,
+        } : {}),
+      }, { status: "code" in result && result.code === "FEATURE_NOT_AVAILABLE" ? 403 : 409 });
+    }
     return NextResponse.json({ accepted: true, workspace: result });
   } catch (error) {
     console.error("Team invitation acceptance failed", error);

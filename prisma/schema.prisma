@@ -1067,6 +1067,13 @@ enum MarketplaceRedressPriority {
   URGENT
 }
 
+enum MarketplaceRedressAlertStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
 model AppNotification {
   id                    String                  @id @default(cuid())
   tenantId              String
@@ -1104,6 +1111,10 @@ model MarketplaceRedressCase {
   details                    String                        @db.Text
   status                     MarketplaceRedressStatus      @default(NEW)
   priority                   MarketplaceRedressPriority    @default(NORMAL)
+  adminAlertStatus           MarketplaceRedressAlertStatus  @default(PENDING)
+  adminAlertAttempts         Int                             @default(0)
+  adminAlertSentAt           DateTime?
+  adminAlertError            String?                         @db.Text
   privacyNoticeVersion       String                        @db.VarChar(80)
   privacyNoticeAcknowledgedAt DateTime
   acknowledgedAt             DateTime?

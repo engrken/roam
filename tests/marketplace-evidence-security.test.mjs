@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import {
   MarketplaceImageSanitizationError,
   MarketplaceMalwareScanError,
@@ -45,7 +46,7 @@ test("scanner accepts only an explicit clean verdict and sends integrity metadat
   let captured;
   const fetcher = async (url, options) => {
     captured = { url, options };
-    return new Response(JSON.stringify({ verdict: "clean", scanId: "scan-123", scanCompleted: true, scannerEngine: "ClamAV", signatureVersion: "2026-12-19.1", sha256: require("node:crypto").createHash("sha256").update(Buffer.from("safe-test-document")).digest("hex") }), {
+    return new Response(JSON.stringify({ verdict: "clean", scanId: "scan-123", scanCompleted: true, scannerEngine: "ClamAV", signatureVersion: "2026-12-19.1", sha256: createHash("sha256").update(Buffer.from("safe-test-document")).digest("hex") }), {
       status: 200,
       headers: { "content-type": "application/json" },
     });

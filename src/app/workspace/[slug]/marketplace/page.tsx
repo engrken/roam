@@ -42,6 +42,7 @@ export default function WorkspaceMarketplacePage() {
   const [form, setForm] = useState<HostForm>(initialHostForm);
   const [eligibleVehicles, setEligibleVehicles] = useState<Vehicle[]>([]);
   const [notifications, setNotifications] = useState<HostNotification[]>([]);
+  const [hostOnboardingEnabled, setHostOnboardingEnabled] = useState(false);
   const [role, setRole] = useState("STAFF");
   const [listingVehicleId, setListingVehicleId] = useState("");
   const [listingHeadline, setListingHeadline] = useState("");
@@ -62,6 +63,7 @@ export default function WorkspaceMarketplacePage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to load marketplace workspace.");
       setRole(data.role || "STAFF");
+      setHostOnboardingEnabled(data.hostOnboardingEnabled === true);
       setEligibleVehicles(data.eligibleVehicles || []);
       setNotifications(data.notifications || []);
       if (data.profile) {
@@ -206,6 +208,33 @@ export default function WorkspaceMarketplacePage() {
   const canCreateListing = !!profile && profile.status !== "SUSPENDED" && profile.status !== "DECLINED";
 
   if (loading) return <main className="roam-loading">Loading Marketplace workspace…</main>;
+
+  if (!hostOnboardingEnabled) {
+    return <div className="roam-app-shell">
+      <WorkspaceNav slug={slug} name="Marketplace" role={role} active="marketplace"/>
+      <main className="roam-main">
+        <header className="roam-topbar">
+          <div>
+            <Link href={`/workspace/${slug}`} className="roam-back-link"><ArrowLeft size={14}/> Overview</Link>
+            <span className="roam-eyebrow">MARKETPLACE · NOT OPEN</span>
+            <h1>Host onboarding</h1>
+            <p>Host registration and evidence submission are temporarily unavailable.</p>
+          </div>
+        </header>
+        <section className="roam-panel mt-5" style={{ borderColor: "#d97706", background: "#fffbeb" }}>
+          <div className="flex items-start gap-3">
+            <Store size={20} className="mt-1 shrink-0 text-amber-700"/>
+            <div>
+              <h2 className="font-semibold text-amber-950">Host onboarding is paused</h2>
+              <p className="mt-1 text-sm leading-6 text-amber-900">
+                ROAM is completing the required privacy, legal, secure-storage and file-safety controls before collecting Host identity, business, vehicle or insurance evidence. Do not send these documents through email, chat or other support channels. Existing saved records remain restricted to authorized workspace users and ROAM administrators. This workspace cannot publish listings, accept renter inquiries, confirm bookings or collect Marketplace payments.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>;
+  }
 
   return <div className="roam-app-shell">
     <WorkspaceNav slug={slug} name="Marketplace" role={role} active="marketplace"/>

@@ -55,6 +55,8 @@ export async function GET() {
         id: document.id, documentType: document.documentType, fileName: document.fileName,
         contentType: document.contentType, size: document.size, status: document.status,
         reviewNotes: document.reviewNotes, reviewedAt: document.reviewedAt, createdAt: document.createdAt,
+        retentionDueAt: document.retentionDueAt, legalHoldAt: document.legalHoldAt,
+        retentionNotes: document.retentionNotes, deletedAt: document.deletedAt,
       })),
     })),
   });
@@ -67,6 +69,64 @@ export async function PATCH(request: NextRequest) {
   const id = typeof body?.id === "string" ? body.id.trim() : "";
   const status = body?.status;
   const reviewNotes = typeof body?.reviewNotes === "string" ? body.reviewNotes.trim().slice(0, 1000) : "";
+  if (body?.action === "SET_RETENTION") {
+    const retentionNotes = typeof body?.retentionNotes === "string" ? body.retentionNotes.trim().slice(0, 1000) : "";
+    const legalHold = body?.legalHold === true;
+    const rawDueAt = body?.retentionDueAt;
+    if (!id || !retentionNotes) {
+      return NextResponse.json({ error: "Provide a document and the approved retention-policy reason." }, { status: 400 });
+    }
+    let retentionDueAt: Date | null = null;
+    if (rawDueAt !== null && rawDueAt !== undefined && rawDueAt !== "") {
+      const parsedDueAt = new Date(rawDueAt);
+      if (!Number.isFinite(parsedDueAt.getTime()) || parsedDueAt.getTime() <= Date.now()) {
+        return NextResponse.json({ error: "The deletion deadline must be a valid future date from the approved retention schedule." }, { status: 400 });
+      }
+      retentionDueAt = parsedDueAt;
+    }
+    try {
+      const updated = await prisma.$transaction(async (tx) => {
+        const document = await tx.tenantBusinessDocument.findUnique({
+          where: { id },
+          select: { id: true, tenantId: true, documentType: true, status: true, deletedAt: true, legalHoldAt: true },
+        });
+        if (!document) throw new Error("TENANT_BUSINESS_DOCUMENT_NOT_FOUND");
+        if (document.deletedAt || document.status === "DELETED") throw new Error("TENANT_BUSINESS_DOCUMENT_DELETED");
+        const saved = await tx.tenantBusinessDocument.update({
+          where: { id },
+          data: {
+            retentionDueAt,
+            legalHoldAt: legalHold ? document.legalHoldAt || new Date() : null,
+            retentionNotes,
+          },
+          select: { id: true, retentionDueAt: true, legalHoldAt: true, retentionNotes: true },
+        });
+        await tx.platformAuditLog.create({
+          data: {
+            actorUserId: admin.id, actorEmail: admin.email,
+            action: "tenant.business_verification.retention.updated",
+            entityType: "tenant_business_document", entityId: id,
+            details: {
+              tenantId: document.tenantId,
+              documentType: document.documentType,
+              retentionDueAt: retentionDueAt?.toISOString() || null,
+              legalHold: legalHold,
+              retentionNotes,
+            },
+          },
+        });
+        return saved;
+      });
+      return NextResponse.json({ retention: updated });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      if (code === "TENANT_BUSINESS_DOCUMENT_NOT_FOUND") return NextResponse.json({ error: "Business document not found." }, { status: 404 });
+      if (code === "TENANT_BUSINESS_DOCUMENT_DELETED") return NextResponse.json({ error: "This file has already been deleted under its retention schedule." }, { status: 410 });
+      console.error("Tenant business evidence retention update failed.");
+      return NextResponse.json({ error: "Unable to update the retention schedule." }, { status: 500 });
+    }
+  }
+
   if (!id || !["APPROVED", "REJECTED"].includes(status)) {
     return NextResponse.json({ error: "Choose a business document and a valid review decision." }, { status: 400 });
   }

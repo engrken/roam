@@ -176,7 +176,7 @@ export default function MarketplaceRedressAdminPage() {
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-800 bg-slate-900 p-4"><p className="text-xs text-slate-400">Loaded cases</p><p className="mt-1 text-2xl font-bold">{cases.length}</p></div>
           <div className="rounded-xl border border-slate-800 bg-slate-900 p-4"><p className="text-xs text-slate-400">Open cases in current view</p><p className="mt-1 text-2xl font-bold">{openCount}</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4"><p className="text-xs text-slate-400">Past seven-day follow-up date</p><p className="mt-1 text-2xl font-bold">{overdueCount}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900 p-4"><p className="text-xs text-slate-400">Unresolved beyond ITA 7-day point</p><p className="mt-1 text-2xl font-bold">{overdueCount}</p></div>
         </div>
 
         <div className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 sm:flex-row">
@@ -203,7 +203,7 @@ export default function MarketplaceRedressAdminPage() {
                 </div>
                 <div className="text-right">
                   <span className={row.priority === "URGENT" ? "rounded-full bg-red-950 px-3 py-1 text-xs font-bold text-red-200" : "rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300"}>{row.priority}</span>
-                  <p className={isOverdue ? "mt-2 text-xs font-semibold text-red-300" : "mt-2 text-xs text-slate-400"}>{isOverdue ? "Follow-up date passed" : "Follow-up date"}: {dateLabel(row.dueAt)}</p>
+                  <p className={isOverdue ? "mt-2 text-xs font-semibold text-red-300" : "mt-2 text-xs text-slate-400"}>{isOverdue ? "Seven-day point passed while unresolved" : "Seven-calendar-day point"}: {dateLabel(row.dueAt)}</p>
                   <p className="mt-1 text-xs text-slate-400">Admin email alert: {row.adminAlertStatus} · attempts {row.adminAlertAttempts}</p>
                   {row.adminAlertError && <p className="mt-1 max-w-xs text-xs text-red-300">{row.adminAlertError}</p>}
                   {(row.adminAlertStatus === "FAILED" || row.adminAlertStatus === "SENDING") && <button onClick={() => void retryAlert(row)} disabled={saving === row.id} className="mt-2 rounded-lg border border-red-800 px-3 py-1.5 text-xs font-semibold text-red-200 disabled:opacity-60">{saving === row.id ? "Retrying…" : "Retry admin alert"}</button>}

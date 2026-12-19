@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
+import { deliverMarketplaceRedressAdminAlert } from "@/lib/marketplace-redress-notifications";
 import {
   canTransitionMarketplaceRedressStatus,
   isMarketplaceRedressStatus,
@@ -41,6 +42,13 @@ export async function PATCH(request: NextRequest) {
   if (!admin) return NextResponse.json({ error: "Platform administrator access required." }, { status: 403 });
 
   const body = await request.json().catch(() => null);
+  if (body?.action === "RETRY_ALERT") {
+    const retryReference = typeof body.reference === "string" ? body.reference.trim().toUpperCase() : "";
+    if (!retryReference) return NextResponse.json({ error: "Report reference is required." }, { status: 400 });
+    const delivery = await deliverMarketplaceRedressAdminAlert(retryReference);
+    if (!delivery.found) return NextResponse.json({ error: "Report not found." }, { status: 404 });
+    return NextResponse.json({ alertStatus: delivery.alertStatus });
+  }
   const reference = typeof body?.reference === "string" ? body.reference.trim().toUpperCase() : "";
   const status = body?.status === undefined ? undefined : typeof body.status === "string" && isMarketplaceRedressStatus(body.status) ? body.status : null;
   const priority = body?.priority === undefined ? undefined : typeof body.priority === "string" && marketplaceRedressPriorities.includes(body.priority as (typeof marketplaceRedressPriorities)[number]) ? body.priority : null;

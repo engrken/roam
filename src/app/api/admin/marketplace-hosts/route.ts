@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
+import { isTenantBusinessVerified } from "@/lib/tenant-business-verification";
 import {
   isMarketplaceReviewStatus,
   marketplaceHostVerificationIssues,
@@ -143,7 +144,7 @@ export async function PATCH(request: NextRequest) {
             verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
             media: { where: { status: "APPROVED" }, select: { id: true } },
             vehicle: { select: { status: true } },
-            tenant: { select: { status: true, businessProfile: { select: { status: true } } } },
+            tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
           },
         });
         if (!listing) throw new Error("MARKETPLACE_RECORD_NOT_FOUND");
@@ -152,7 +153,7 @@ export async function PATCH(request: NextRequest) {
           || listing.hostProfile.status !== "PREQUALIFIED"
           || listing.vehicle.status !== "AVAILABLE"
           || !["ACTIVE", "TRIAL"].includes(listing.tenant.status)
-          || (listing.hostProfile.providerType === "BUSINESS" && listing.tenant.businessProfile?.status !== "VERIFIED")
+          || (listing.hostProfile.providerType === "BUSINESS" && !isTenantBusinessVerified(listing.tenant.businessProfile || {}))
           || marketplaceHostVerificationIssues({ ...listing.hostProfile, documents: listing.hostProfile.verificationDocuments }).length > 0
           || marketplaceListingVerificationIssues({ documents: listing.verificationDocuments, approvedMediaCount: listing.media.length }).length > 0
         )) throw new Error("LISTING_NOT_ELIGIBLE");

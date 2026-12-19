@@ -1,3 +1,5 @@
+BEGIN;
+
 ALTER TABLE "MarketplaceHostProfile"
   ADD COLUMN "legalName" TEXT,
   ADD COLUMN "registeredAddress" TEXT,
@@ -93,3 +95,5 @@ ALTER TABLE "MarketplaceListingMedia"
     FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT "MarketplaceListingMedia_listingId_tenantId_fkey"
     FOREIGN KEY ("listingId", "tenantId") REFERENCES "MarketplaceListing"("id", "tenantId") ON DELETE CASCADE ON UPDATE CASCADE;
+
+COMMIT;

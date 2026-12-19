@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
           subjectReference: parsed.data.subjectReference || null,
           details: parsed.data.details,
           priority: marketplaceRedressPriority(parsed.data.category),
-          privacyNoticeVersion: MARKETPLACE_REDARESS_PRIVACY_NOTICE_VERSION,
+          privacyNoticeVersion: MARKETPLACE_REDRESS_PRIVACY_NOTICE_VERSION,
           privacyNoticeAcknowledgedAt: now,
           dueAt: marketplaceRedressDueAt(now),
           createdAt: now,

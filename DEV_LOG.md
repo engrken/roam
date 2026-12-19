@@ -289,3 +289,16 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - Production database currently has the original Host/listing base tables, but does not yet have `MarketplaceVerificationDocument`, `MarketplaceListingMedia`, or `MarketplaceRedressCase` and the related migration ledger entries. The two MP-01 SQL migrations have not been applied at the time of this log entry.
 - Public discovery, renter inquiry, directory publication, redress intake and Host onboarding must all remain explicitly false in Vercel Production for the code-only release unless separate operational/legal evidence is approved.
 - No DTI Trustmark status, DPO/counsel approval, staffing coverage, complete statutory merchant reconciliation, SMTP delivery test, Blob security test or malware scan has been invented or marked complete.
+
+
+## MP-01 protected production foundation and merchant reconciliation tooling — December 19, 2026
+
+**Production release:** PR #84 merged to `main` as `29d75fe64ac779dee4181d468a2b2a6491813a11`; Vercel deployment `dpl_DXGvjut9zKwhx1vuptUaBTjUzicT` reached `READY` and is attached to `roamph.vercel.app`. Post-merge GitHub Actions run #668 completed successfully. Additive production migrations `20261219010000_marketplace_host_verification_evidence` and `20261219020000_marketplace_redress` were applied and their ledger checksums verified. All five Marketplace/Host-onboarding Production flags remain explicitly false. The private evidence Blob store remains disconnected; evidence/media/redress tables were verified empty at release.
+
+**Live QA limitation:** Direct HTTP route smoke tests were not completed because the agent runtime could not resolve the production Vercel domain. The deployment Ready state and CI pass are recorded, but no authenticated browser or HTTP smoke-test pass is claimed.
+
+**Additional engineering continuation:** Added a platform-admin-only, read-only reconciliation workspace at `/admin/marketplace-register`, linked from the Host review console. It inventories all tenant workspaces as candidates, keeps Host interest leads separate, reports whether key Host fields and evidence statuses are recorded/current, and provides a formula-safe CSV export. It does not expose identity files or raw registered addresses and explicitly labels legal coverage `UNASSESSED`; it is not the statutory public merchant register. Added regression tests for missing Host profiles, business data completeness, expired evidence and CSV formula injection.
+
+**Next verification:** PR CI must pass on the exact reconciliation branch head. The tool should then be reviewed through the production-only workflow. It does not change the database schema or any feature flags.
+
+**Still externally blocked:** written DTI/counsel Trustmark and merchant-scope determination; complete legally covered merchant mapping and public disclosure approval; signed PIA with PIC/DPO/COP/process-owner/management approval; SMTP delivery test and staffed redress operations; dedicated private Blob store connection and security testing; malware scanning/safe image processing; approved retention/deletion and backup expiry; processor/vendor/cross-border review; and manual live-domain route testing. Keep all public and Host-onboarding controls false and do not collect real evidence until all applicable gates pass.

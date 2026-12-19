@@ -196,6 +196,7 @@ export default function MarketplaceHostsAdminPage() {
           <div className="flex flex-wrap gap-4">
             <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-cyan-300"><ArrowLeft size={15}/> Platform console</Link>
             <Link href="/admin/marketplace-leads" className="text-sm text-slate-400 hover:text-white">Marketplace leads</Link>
+            <Link href="/admin/marketplace-register" className="text-sm text-cyan-300 hover:text-cyan-100">Merchant register</Link>
             <Link href="/admin/marketplace-redress" className="text-sm text-cyan-300 hover:text-cyan-100">Consumer / merchant redress</Link>
             <Link href="/admin/audit-logs" className="text-sm text-slate-400 hover:text-white">Audit history</Link>
           </div>

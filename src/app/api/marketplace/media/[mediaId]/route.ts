@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { notFound } from "next/navigation";
 import { get } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { isMarketplaceListingPublic } from "@/lib/marketplace-host";
@@ -8,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ mediaId: string }> }) {
-  if (process.env.ROAM_MARKETPLACE_PUBLIC_ENABLED !== "true") notFound();
+  if (process.env.ROAM_MARKETPLACE_PUBLIC_ENABLED !== "true") return new NextResponse(null, { status: 404 });
   const { mediaId } = await params;
   const media = await prisma.marketplaceListingMedia.findFirst({
     where: { id: mediaId, status: "APPROVED" },
@@ -50,10 +49,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     },
     listingDocuments: media.listing.verificationDocuments,
     approvedMediaCount: media.listing.media.length,
-  })) notFound();
+  })) return new NextResponse(null, { status: 404 });
 
   const blob = await get(media.pathname, { access: "private" });
-  if (!blob || blob.statusCode !== 200 || !blob.stream) notFound();
+  if (!blob || blob.statusCode !== 200 || !blob.stream) return new NextResponse(null, { status: 404 });
   return new NextResponse(blob.stream, { headers: {
     "Content-Type": media.contentType,
     "Content-Disposition": "inline",

@@ -73,7 +73,7 @@ ROAM includes authentication, invitation, booking, subscription and Host review 
 - MP-01 Host evidence controls are under review on a feature branch: Host/legal registration metadata, separately recorded ID consent, private evidence/media uploads, role-protected downloads, document/media moderation, expiry-aware publication checks, and an auto-unpublish cron.
 - Platform-admin preliminary screening and evidence decisions create audit records and Host-facing notifications with email retry support.
 - These technical workflow controls are not a legal certification or proof of lawful processing. The feature branch is not deployed; public Marketplace flags remain disabled.
-- Public discovery, renter inquiries, bookings and payments remain gated pending private-storage smoke tests, malware scanning decisions, PIA/lawful-basis review, retention/deletion controls, complete operator/merchant details, counsel review, insurance/fee/refund/complaint terms, and staffed operations.
+- Public discovery, renter inquiries, bookings and payments remain gated pending private-storage smoke tests, explicit document-upload acknowledgement and residual-risk review, PIA/lawful-basis review, retention/deletion controls, complete operator/merchant details, counsel review, insurance/fee/refund/complaint terms, and staffed operations.
 - Marketplace interest, Host onboarding and Host notification records use additive Prisma migrations. Apply them only through the approved release process after CI and release review.
 
 ### Legal pages

@@ -153,7 +153,7 @@ The same branch adds per-document retention metadata (`retentionDueAt`, `legalHo
 
 **Vendor inventory:** a new working processor/subprocessor register records the observed Vercel platform/Blob connection and Neon Postgres region and identifies SMTP, browser-push and domain/email-routing vendors as unverified. Public provider DPA materials are not proof that an applicable agreement has been executed by the ROAM legal operator. The vendor register, role assessment, subprocessor list, international-transfer analysis, backup/deletion commitments and contractual approvals remain open.
 
-**Release state:** branch-only implementation, not merged or deployed. Prisma migration and end-to-end deletion tests still require CI/isolated validation. No retention periods have been assigned. No Production migration or real document collection is approved by this update.
+**Release state:** branch-only implementation, not merged or deployed. The tenant-business-registration and evidence-retention migrations were successfully rehearsed in order on a disposable Neon branch; read-only checks confirmed the expected tables, nullable retention fields, enum values, indexes and foreign keys. A separate isolated Preview smoke test verified private Blob upload, read-back, content match, deletion and post-delete absence, with the store returning to zero objects/bytes. These checks do not validate authenticated Owner/Admin/reviewer access, role denial, cross-tenant isolation, audit-write fail-closed behavior, or the full scheduled-deletion lifecycle. No record-specific retention periods have been approved. No Production migration or real document collection is approved by this update.
 
 ### Temporary intake pause — Production operating control
 

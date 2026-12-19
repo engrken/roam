@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** CI verified and isolated migration SQL rehearsal passed; draft PR review and Prisma CLI rehearsal remain  
+**Status:** Review hardenings pushed; latest CI rerun pending; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains outstanding  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -126,3 +126,18 @@ Local checks were not run because the container could not resolve GitHub for rep
 ### Deployment status
 
 Not authorized. No production code deployment or production database migration has been initiated.
+
+
+### Senior review follow-up — December 19, 2026
+
+A final review identified three edge cases and corrected them on the same FM-02 branch:
+
+- Invitation acceptance now rechecks the effective Business tier after acquiring the tenant's subscription/invitation locks. This prevents an already-issued Business invitation from being accepted after the workspace downgrades below Business.
+- The shared entitlement resolver now accepts only the defined paid tier keys. An unknown subscription tier fails closed to Free for both feature gates and resource limits. Added a regression test covering an unknown tier paired with an otherwise active, unexpired subscription and generous plan caps.
+- Wrapped the PostgreSQL migration in explicit `BEGIN` / `COMMIT` statements so the column addition, audit guard, and grandfather-marker update are atomic under Prisma ORM 5.22. Prisma's PostgreSQL Migrate behavior does not automatically wrap migration files in a transaction; see the version-specific Prisma guidance linked in the review.
+
+**Latest code head:** `1fe0d8af1a83e2e2febcae852c3ef4d79b4f0c58`. GitHub Actions run `50436144357` was pending at the time of this log update; do not treat the additional review changes as CI-verified until that run completes successfully.
+
+**Prisma CLI rehearsal limitation remains:** The isolated Neon SQL logic rehearsal was executed through Neon SQL, not through `npx prisma migrate deploy`. The earlier rehearsal branch already has the column applied manually and has no corresponding Prisma migration-history row, so it is not a valid target for a clean Prisma CLI rehearsal. The existing FM-01 workflow is hard-wired to a different Neon endpoint, and the available GitHub integration does not expose repository Actions-secret management or workflow dispatch. Do not reuse that workflow or target production to work around this gap.
+
+No production schema, data, deployment, or PR merge has been changed by these review follow-ups.

@@ -19,6 +19,9 @@ type RedressCase = {
   details: string;
   status: RedressStatus;
   priority: Priority;
+  adminAlertStatus: "PENDING" | "SENDING" | "SENT" | "FAILED";
+  adminAlertAttempts: number;
+  adminAlertError: string | null;
   acknowledgedAt: string | null;
   firstResponseAt: string | null;
   dueAt: string;
@@ -131,6 +134,27 @@ export default function MarketplaceRedressAdminPage() {
     }
   }
 
+  async function retryAlert(row: RedressCase) {
+    setSaving(row.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/marketplace-redress", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "RETRY_ALERT", reference: row.reference }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to retry administrator alert.");
+      setNotice("Administrator alert status: " + data.alertStatus + ".");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to retry administrator alert.");
+    } finally {
+      setSaving("");
+    }
+  }
+
   const openCount = cases.filter(row => !terminal(row.status)).length;
   const overdueCount = cases.filter(row => !terminal(row.status) && new Date(row.dueAt).getTime() < Date.now()).length;
 
@@ -178,6 +202,9 @@ export default function MarketplaceRedressAdminPage() {
                 <div className="text-right">
                   <span className={row.priority === "URGENT" ? "rounded-full bg-red-950 px-3 py-1 text-xs font-bold text-red-200" : "rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300"}>{row.priority}</span>
                   <p className={isOverdue ? "mt-2 text-xs font-semibold text-red-300" : "mt-2 text-xs text-slate-400"}>{isOverdue ? "Follow-up date passed" : "Follow-up date"}: {dateLabel(row.dueAt)}</p>
+                  <p className="mt-1 text-xs text-slate-400">Admin email alert: {row.adminAlertStatus} · attempts {row.adminAlertAttempts}</p>
+                  {row.adminAlertError && <p className="mt-1 max-w-xs text-xs text-red-300">{row.adminAlertError}</p>}
+                  {row.adminAlertStatus === "FAILED" && <button onClick={() => void retryAlert(row)} disabled={saving === row.id} className="mt-2 rounded-lg border border-red-800 px-3 py-1.5 text-xs font-semibold text-red-200 disabled:opacity-60">{saving === row.id ? "Retrying…" : "Retry admin alert"}</button>}
                 </div>
               </div>
               <div className="mt-4 rounded-xl bg-slate-950 p-4">

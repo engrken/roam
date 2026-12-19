@@ -21,7 +21,7 @@ type Vehicle = { id: string; type: string; make: string; model: string; year: nu
 type Listing = { id: string; headline: string; description: string | null; status: ListingStatus; submittedAt: string | null; hostMessage: string | null; verificationDocuments: Evidence[]; media: ListingMedia[]; vehicle: Vehicle & { color: string | null; status: string } };
 const initialHostForm: HostForm = {
   providerType: "BUSINESS", displayName: "", description: "", email: "", phone: "", city: "", province: "",
-  legalName: data.businessRegistration?.legalName || "", registeredAddress: data.businessRegistration?.registeredAddress || "", registrationType: data.businessRegistration?.registrationType || "DTI", registrationNumber: data.businessRegistration?.registrationNumber || "", identityDocumentConsent: false,
+  legalName: "", registeredAddress: "", registrationType: "DTI", registrationNumber: "", identityDocumentConsent: false,
 };
 const hostDocumentOptions = {
   INDIVIDUAL: [["INDIVIDUAL_GOVERNMENT_ID", "Government-issued ID"], ["BIR_CERTIFICATE", "BIR Certificate of Registration"]],
@@ -86,6 +86,10 @@ export default function WorkspaceMarketplacePage() {
           displayName: data.workspace?.name || "",
           email: data.workspace?.email || "",
           phone: data.workspace?.phone || "",
+          legalName: data.businessRegistration?.legalName || "",
+          registeredAddress: data.businessRegistration?.registeredAddress || "",
+          registrationType: data.businessRegistration?.registrationType || "DTI",
+          registrationNumber: data.businessRegistration?.registrationNumber || "",
         });
       }
     } catch (reason) {

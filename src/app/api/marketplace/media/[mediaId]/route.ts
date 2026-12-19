@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { get } from "@vercel/blob";
+import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
 import { prisma } from "@/lib/prisma";
 import { isMarketplaceListingPublic } from "@/lib/marketplace-host";
 
@@ -51,7 +52,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     approvedMediaCount: media.listing.media.length,
   })) return new NextResponse(null, { status: 404 });
 
-  const blob = await get(media.pathname, { access: "private" });
+  const privateStoreId = getMarketplacePrivateBlobStoreId();
+  if (!privateStoreId) {
+    return NextResponse.json({ error: "Dedicated private Marketplace storage is not connected." }, { status: 503 });
+  }
+  const blob = await get(media.pathname, { access: "private", storeId: privateStoreId });
   if (!blob || blob.statusCode !== 200 || !blob.stream) return new NextResponse(null, { status: 404 });
   return new NextResponse(blob.stream, { headers: {
     "Content-Type": media.contentType,

@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Record the two explicitly grandfathered legacy Enterprise subscriptions.
 -- Default is NULL: all other subscriptions must qualify through verified payment.
 ALTER TABLE "Subscription"
@@ -73,3 +75,5 @@ BEGIN
       );
   END IF;
 END $$;
+
+COMMIT;

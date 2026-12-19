@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Building2, Save } from "lucide-react";
+import { Building2, Save, ShieldCheck } from "lucide-react";
 import { WorkspaceNav } from "@/components/workspace-nav";
 
 type Settings = { name: string; email: string; phone: string; timezone: string; currency: string };
@@ -46,7 +46,6 @@ export default function BusinessSettingsPage() {
       })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Unable to load business settings."); })
       .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
     fetch("/api/workspaces/" + encodeURIComponent(slug) + "/business-verification", { cache: "no-store" })
       .then(async response => {
         const body = await response.json();

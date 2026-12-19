@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** Review hardenings pushed; latest GitHub Actions CI passed; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains blocked by the absence of a clean current runner target  
+**Status:** Final entitlement and account-display corrections pushed; CI for the latest code head pending; isolated SQL logic rehearsal passed; Prisma CLI rehearsal remains blocked by the absence of a clean current runner target  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -44,6 +44,8 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - `src/app/api/workspaces/[slug]/team/route.ts`
 - `src/app/api/invitations/[token]/accept/route.ts`
 - `src/app/api/workspaces/[slug]/navigation/route.ts`
+- `src/app/api/workspaces/[slug]/account/route.ts`
+- `src/app/workspace/[slug]/account/page.tsx`
 - `src/app/api/admin/plans/route.ts`
 - `src/app/api/admin/subscription-payments/route.ts`
 - `tests/plan-limits.test.mjs`
@@ -141,3 +143,18 @@ A final review identified three edge cases and corrected them on the same FM-02 
 **Prisma CLI rehearsal limitation remains:** The isolated Neon SQL logic rehearsal was executed through Neon SQL, not through `npx prisma migrate deploy`. The earlier rehearsal branch already has the column applied manually and has no corresponding Prisma migration-history row, so it is not a valid target for a clean Prisma CLI rehearsal. The existing FM-01 workflow is hard-wired to a different Neon endpoint. The corresponding secret points to branch `pr81-prisma-cli-runner-20261219`, whose Prisma migration ledger ends in November 2026 and does not contain the FM-01 migration, so it is not a valid current FM-02 target. The available GitHub integration does not expose repository Actions-secret management or workflow dispatch. Do not reuse that workflow or target production to work around this gap.
 
 No production schema, data, deployment, or PR merge has been changed by these review follow-ups.
+
+
+### Account-state presentation and final consistency pass — December 19, 2026
+
+The final API/UI audit extended the effective-entitlement policy to the account and subscription page:
+
+- The account API now returns the calculated `effectiveTier` independently of the assigned subscription tier.
+- The account page marks the effective plan as the plan governing current features and limits. If a paid tier is assigned but not entitled, it is shown as `ASSIGNED · NOT ACTIVE`, while the Free effective plan is identified separately.
+- The account summary now explicitly states that Free limits apply until an eligible paid period is verified and active. The assigned tier and subscription status remain visible so the owner can distinguish assignment from entitlement.
+- The plan-change response wording now says the existing subscription assignment remains unchanged while the request is reviewed; it no longer incorrectly implies an unverified assignment is already active.
+- The invitation creator now rejects a duplicate pending invitation even when the invitee has since registered, preventing a direct membership add from leaving an overlapping pending invitation.
+
+**Final implementation head before CI:** `5f1930309c0bf855762af1698badfe2ac66f05d1` (latest sequential account UI/API commit). The latest GitHub Actions run for the full final code head is expected to be checked after this log update; do not mark the final changes verified until all CI jobs pass.
+
+The Prisma CLI rehearsal gap remains unchanged. No safe current FM-02 runner endpoint is available through the connected GitHub Actions controls. The old FM-01 secret resolves to an out-of-date runner branch whose Prisma migration ledger does not contain FM-01; it must not be reused. Production stays untouched.

@@ -26,7 +26,7 @@ test("records workspace evidence access without storing private file locations o
     workspaceRole: "OWNER",
   });
 
-  for (const forbidden of ["pathname", "blobUrl", "fileName", "content", "bytes"]) {
+  for (const forbidden of ["pathname", "path", "storagePath", "blobPath", "url", "blobUrl", "fileName", "content", "bytes"]) {
     assert.equal(Object.hasOwn(entry.details, forbidden), false);
   }
 });

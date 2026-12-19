@@ -17,6 +17,7 @@ type AccountData = {
     referralsSent: { id: string; referredBusiness: string; status: string; registeredAt: string; expiresAt: string; qualifiedAt: string | null; rewardedAt: string | null }[];
     referralReceived: null | { status: string; registeredAt: string; expiresAt: string; qualifiedAt: string | null; rewardedAt: string | null; referrerBusiness: string };
   };
+  effectiveTier: string;
   subscription: null | { tier: string; status: string; currentPeriodStart: string | null; currentPeriodEnd: string | null; referralCreditMonths: number; plan: { name: string; monthlyPrice: number; maxVehicles: number | null; maxBranches: number | null; maxStaff: number | null } };
   plans: { tier: string; name: string; monthlyPrice: number; maxVehicles: number | null; maxBranches: number | null; maxStaff: number | null }[];
   billingRecords: { id: string; description: string; reference: string | null; amount: number; currency: string; status: string; issuedAt: string; dueAt: string | null; paidAt: string | null }[];
@@ -132,6 +133,8 @@ export default function AccountPage() {
 
   const subscription = data?.subscription;
   const tier = subscription?.tier || "FREE";
+  const effectiveTier = data?.effectiveTier || tier;
+  const paidEntitlementInactive = !!subscription && tier !== "FREE" && effectiveTier !== tier;
   const pendingRequest = data?.requests.find(item => item.status === "PENDING");
   const periodEnd = subscription?.currentPeriodEnd || null;
 
@@ -160,6 +163,7 @@ export default function AccountPage() {
             <div className="roam-account-plan-price">{subscription ? subscription.tier === "FREE" ? "Free" : subscription.tier === "ENTERPRISE" ? "Custom pricing" : <>{money(subscription.plan.monthlyPrice)}<small>/ month</small></> : "Contact ROAM support"}</div>
             <span className={"roam-account-status " + statusClass(subscription?.status || data.tenant.status)}><i/> {titleCase(subscription?.status || data.tenant.status)}</span>
             {periodEnd && <small className="roam-account-renewal">Current period ends · {date(periodEnd)}</small>}
+            {paidEntitlementInactive && <small className="roam-account-renewal">Paid access is not active. Free workspace limits apply until an eligible paid period is verified and active.</small>}
           </div>
         </section>
 
@@ -173,14 +177,17 @@ export default function AccountPage() {
           <div className="roam-account-section-heading"><div><span className="roam-eyebrow">PLAN & CAPACITY</span><h2>Subscription</h2><p>Compare available plans and request a change when your business needs more capacity.</p></div><span className="roam-account-heading-icon"><CreditCard size={20}/></span></div>
           <div className="roam-account-plan-grid">
             {data.plans.map(plan => {
-              const isCurrent = plan.tier === tier;
+              const isCurrent = plan.tier === effectiveTier;
+              const isAssignedInactive = plan.tier === tier && !isCurrent;
               return <article className={"roam-account-plan-card" + (isCurrent ? " is-current" : "")} key={plan.tier}>
-                {isCurrent && <span className="roam-account-current-label"><BadgeCheck size={13}/> CURRENT PLAN</span>}
+                {isCurrent && <span className="roam-account-current-label"><BadgeCheck size={13}/> EFFECTIVE PLAN</span>}
+                {isAssignedInactive && <span className="roam-account-current-label"><Clock3 size={13}/> ASSIGNED · NOT ACTIVE</span>}
                 <div className="roam-account-plan-card-title"><h3>{plan.name}</h3><span>{plan.tier}</span></div>
                 <div className="roam-account-plan-card-price">{planPrice(plan.tier, plan.monthlyPrice)}{plan.tier !== "ENTERPRISE" && <small>/ month</small>}</div>
-                <p className="roam-account-plan-caption">{isCurrent ? "Your workspace is currently on this plan." : "Available for your workspace."}</p>
+                <p className="roam-account-plan-caption">{isCurrent ? "This plan currently determines your workspace features and resource limits." : isAssignedInactive ? "This plan is assigned, but its paid features and capacity remain unavailable until the entitlement is verified and active." : "Available for your workspace."}</p>
                 <div className="roam-account-capacities"><div><span>Vehicles</span><strong>{capacity(plan.maxVehicles, plan.tier)}</strong></div><div><span>Branches</span><strong>{capacity(plan.maxBranches, plan.tier)}</strong></div><div><span>Team seats</span><strong>{capacity(plan.maxStaff, plan.tier)}</strong></div></div><small>Team seat limits include the workspace owner.</small>
-                {isCurrent && <div className="roam-account-current-foot"><Check size={14}/> Active for this workspace</div>}
+                {isCurrent && <div className="roam-account-current-foot"><Check size={14}/> Effective for this workspace</div>}
+                {isAssignedInactive && <div className="roam-account-current-foot"><Clock3 size={14}/> Awaiting verified entitlement</div>}
               </article>;
             })}
           </div>

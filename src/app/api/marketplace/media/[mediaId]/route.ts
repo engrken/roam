@@ -27,7 +27,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
           verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
           media: { where: { status: "APPROVED" }, select: { id: true } },
           vehicle: { select: { status: true } },
-          tenant: { select: { status: true } },
+          tenant: { select: { status: true, businessProfile: { select: { status: true } } } },
         },
       },
     },
@@ -39,6 +39,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     hostStatus: media.listing.hostProfile.status,
     vehicleStatus: media.listing.vehicle.status,
     tenantStatus: media.listing.tenant.status,
+    tenantBusinessVerificationStatus: media.listing.tenant.businessProfile?.status || "NOT_SUBMITTED",
     host: {
       providerType: media.listing.hostProfile.providerType,
       legalName: media.listing.hostProfile.legalName,

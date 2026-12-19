@@ -490,3 +490,39 @@ export async function sendRentalCompletionReceipt(input: {
     html: '<div style="font-family:Arial,sans-serif;max-width:680px;margin:24px auto;padding:24px;color:#172033;line-height:1.55"><div style="font-size:22px;font-weight:800;letter-spacing:2px">ROAM</div><h2>Rental completion & payment acknowledgement</h2><p>Hello ' + safe(input.customerName) + ', your vehicle return has been recorded by <strong>' + safe(input.tenantName) + '</strong>. Keep this email as your acknowledgement copy.</p><div style="padding:16px;background:#f3f6fb;border-radius:10px"><strong>Booking ' + safe(input.bookingReference) + '</strong><br/>Vehicle(s): ' + safe(vehicleList) + '<br/>Pickup: ' + safe(date(input.pickupAt)) + '<br/>Returned: ' + safe(date(input.returnedAt)) + '</div><h3>Booking summary</h3><p>Rental and usage charges: <strong>' + safe(money(input.rentalAmount)) + '</strong><br/>Return mileage/overtime charges included above: <strong>' + safe(money(returnChargesAmount)) + '</strong><br/>' + returnChargeRows.map(row => '<small style="display:block;color:#64748b">' + safe(row) + '</small>').join("") + '<br/>Security deposit held: <strong>' + safe(money(input.securityDeposit)) + '</strong><br/>Net amount received (less recorded refunds): <strong>' + safe(money(paid)) + '</strong><br/>Refunds recorded: <strong>' + safe(money(refunds)) + '</strong></p><h3>Transaction details</h3><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left">Date</th><th align="left">Type / method</th><th align="left">Reference</th><th align="right">Amount</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">No transactions have been recorded.</td></tr>') + '</tbody></table><p style="margin-top:20px;font-size:12px;color:#64748b">This acknowledgement reflects transactions recorded by the rental business. It is not proof of a bank transfer or confirmation that any unrecorded security-deposit refund has been paid. Any deposit refund should appear as a separate recorded refund transaction.</p><p>Thank you,<br/><strong>' + safe(input.tenantName) + '</strong></p></div>',
   });
 }
+
+export async function sendMarketplaceRedressAdminAlert(input: {
+  recipients: string[];
+  reference: string;
+  category: string;
+  priority: "NORMAL" | "URGENT";
+  reviewUrl: string;
+}) {
+  const from = process.env.SMTP_FROM || process.env.SMTP_USER;
+  if (!from) throw new Error("Email sender is not configured.");
+  const recipients = input.recipients.map(value => value.trim()).filter(Boolean);
+  if (!recipients.length) throw new Error("No Marketplace redress administrators are configured.");
+  const safe = (value: string) => value.replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character] || character);
+  const subject = (input.priority === "URGENT" ? "[URGENT] " : "") + "ROAM Marketplace report needs review · " + input.reference;
+  const category = input.category.replaceAll("_", " ").toLowerCase();
+  const text = [
+    "A new ROAM Marketplace report has been recorded.",
+    "Reference: " + input.reference,
+    "Category: " + category,
+    "Priority: " + input.priority,
+    "",
+    "Sign in to the ROAM platform administration console to review the report:",
+    input.reviewUrl,
+    "",
+    "The report details and reporter contact information are intentionally not included in this email. Open the authenticated review queue to access them.",
+  ].join("\n");
+  await getTransport().sendMail({
+    from,
+    to: recipients.join(","),
+    subject,
+    text,
+    html: '<div style="background:#f3f6fb;padding:32px 16px;font-family:Arial,sans-serif;color:#172033;line-height:1.6"><div style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:28px"><div style="font-size:22px;font-weight:800;letter-spacing:2px">ROAM</div><h2>Marketplace report needs review</h2><p><strong>Reference:</strong> ' + safe(input.reference) + '<br/><strong>Category:</strong> ' + safe(category) + '<br/><strong>Priority:</strong> ' + safe(input.priority) + '</p><p style="margin:24px 0"><a href="' + safe(input.reviewUrl) + '" style="display:inline-block;background:#087e9b;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:700">Open redress queue</a></p><p style="font-size:12px;color:#718196">Reporter details and report contents are intentionally omitted from this email. Sign in to the ROAM administration console to review them.</p></div></div>',
+  });
+}

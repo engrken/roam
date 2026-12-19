@@ -147,6 +147,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       const identityConsentVersion = parsed.data.identityDocumentConsent
         ? existing?.identityDocumentConsentVersion || MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION
         : null;
+      const identityConsentByUserId = parsed.data.identityDocumentConsent
+        ? existing?.identityDocumentConsentByUserId || access.user.id
+        : null;
       const changed = !existing || Object.keys(data).some((key) =>
         existing[key as keyof typeof existing] !== data[key as keyof typeof data]
       ) || identityConsentChanged;
@@ -154,7 +157,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         ? await tx.marketplaceHostProfile.update({
             where: { id: existing.id },
             data: changed ? {
-              ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion,
+              ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion, identityDocumentConsentByUserId: identityConsentByUserId,
               status: "DRAFT", submittedAt: null, reviewedAt: null,
               internalNotes: null, hostMessage: "Your profile details changed. Please review and submit them again.",
             } : { ...data, identityDocumentConsentAt: identityConsentAt, identityDocumentConsentVersion: identityConsentVersion },
@@ -179,7 +182,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       await recordWorkspaceAudit(tx, {
         tenantId: access.tenant.id, actorUserId: access.user.id, actorEmail: access.user.email,
         action: "marketplace.host_profile.saved", targetType: "marketplace_host_profile",
-        targetId: profile.id, details: { status: profile.status, changed },
+        targetId: profile.id, details: {
+          status: profile.status, changed,
+          identityDocumentConsentRecorded: !!profile.identityDocumentConsentAt,
+          identityDocumentConsentVersion: profile.identityDocumentConsentVersion,
+          identityDocumentConsentByUserId: profile.identityDocumentConsentByUserId,
+        },
       });
       return profile;
     });

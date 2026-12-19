@@ -116,7 +116,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const bytes = Buffer.from(await file.arrayBuffer());
   if (!matchesFileSignature(file.type, bytes)) return NextResponse.json({ error: "The file contents do not match the selected file type." }, { status: 400 });
 
-  let storedBytes = bytes;
+  let storedBytes: Buffer<ArrayBufferLike> = bytes;
   let storedContentType = file.type;
   let storedFileName = safeFileName(file.name);
   if (imageTypes.has(file.type)) {

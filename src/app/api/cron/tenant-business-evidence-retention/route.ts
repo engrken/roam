@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { del } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
+import { isTenantBusinessEvidencePurgeDue } from "@/lib/tenant-business-verification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
   let failed = 0;
 
   for (const document of candidates) {
-    if (!document.pathname) { skipped++; continue; }
+    if (!isTenantBusinessEvidencePurgeDue(document, now)) { skipped++; continue; }
 
     // Claim the record before touching Blob. The updatedAt compare-and-swap
     // prevents two overlapping cron invocations from both owning the same row.

@@ -1,10 +1,10 @@
 # ROAM Marketplace evidence-upload policy
 
-**Decision:** ROAM will not integrate or require an external malware-scanning service for Host document uploads. Hosts decide which documents they submit and explicitly acknowledge this limitation for each PDF evidence upload.
+**Decision:** ROAM will not integrate or require an external malware-scanning service for Host document uploads. Hosts decide which evidence files they submit and explicitly acknowledge this limitation for each document upload.
 
 ## User responsibility
 
-Before a Host document upload, the workspace shows an acknowledgement explaining that ROAM does not automatically scan PDF evidence for malware. The uploader confirms that they:
+Before a Host document upload, the workspace shows an acknowledgement explaining that ROAM does not automatically malware-scan submitted evidence files. Supported images are decoded and re-encoded; PDFs are stored unchanged. The uploader confirms that they:
 
 - selected the intended document and reviewed it before upload;
 - are authorized to share the document and its contents with ROAM for the stated review purpose; and
@@ -25,7 +25,7 @@ The API independently requires the current acknowledgement version and records t
 
 ## User-facing warning
 
-ROAM does not automatically malware-scan PDF evidence. Upload only a file you are authorized to share and have reviewed. Do not upload executable files, archives, password-protected or corrupted documents, or files containing unrelated personal information. ROAM's type, signature and size checks do not prove that a PDF is safe.
+ROAM does not automatically malware-scan submitted evidence files. Supported images are decoded and re-encoded; PDFs are stored unchanged. Upload only files you are authorized to share and have reviewed. Do not upload executable files, archives, password-protected or corrupted documents, or files containing unrelated personal information. ROAM's type, signature and size checks do not prove that a file is harmless.
 
 ## Residual-risk approval
 

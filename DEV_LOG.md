@@ -195,3 +195,18 @@ Machine-readable status behavior is now consistent:
 **Current CLI rehearsal blocker:** The new isolated CLI workflow is structurally ready and has been run once. It stopped at the direct-endpoint safety check because repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is missing. No checkout, Prisma CLI command, SQL, or migration ran during that attempt. The existing runner branch `pr81-prisma-cli-runner-20261219` is suitable; its schema matches the expected pre-FM-01 production baseline except for Tenant.status default, and FM-01 and FM-02 are the only expected pending migrations. Configure the secret with that branch's direct non-pooled URL, then rerun workflow `50437502365`. Do not use production credentials.
 
 Production database and Vercel deployment remain unchanged. PR #82 remains open and draft; no merge or release has been authorized.
+
+## Marketplace compliance and inquiry-notification hardening — December 19, 2026
+
+**Branch:** `feat/mp01-host-verification-evidence-20261219`  
+**Scope:** Continue MP-01 without merging, deploying, migrating production, or enabling public Marketplace flags.
+
+- Made marketplace inquiry acceptance transactional with its Host inbox notification. The notification is tenant-scoped, has a unique inquiry-based deduplication key, and links to that Host's Marketplace operations page. If the durable AppNotification insert fails, the transaction aborts so the renter is not shown a successful inquiry that has no corresponding Host inbox notice.
+- Added regression coverage for the notification payload and routing/deduplication fields.
+- Added `docs/legal/marketplace-launch-compliance-matrix.md` mapping DTI/ITA and NPC obligations to current implementation, missing controls and evidence required for release.
+- Updated the Marketplace PIA checklist for NPC Circular 2026-01, including documented applicability, risk treatment, DPO/COP/process-owner review, management approval, versioned records, five-year PIA-report retention and annual/material-change review.
+- Updated the roadmap with mandatory Trustmark, public online-merchant directory, internal redress, content-monitoring, and PIA sign-off gates.
+
+**External dependencies / open blockers:** ROAM's applicable Trustmark registration and applicable Host registrations have not been evidenced in repository records; the public merchant directory and internal redress workflow are not implemented; the dedicated private Blob store remains disconnected from the ROAM project; malware scanning/safe image-processing and an approved evidence-retention/deletion schedule remain outstanding. No real evidence should be collected until storage/security/privacy prerequisites pass.
+
+**Verification:** GitHub Actions must run on the final branch head. Earlier MP-01 CI success applies only to its earlier SHA and does not verify these changes. Production is unchanged.

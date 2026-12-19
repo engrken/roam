@@ -22,6 +22,8 @@ Existing implementation includes multi-tenant workspaces; Owner/Admin/Manager/St
 
 The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. The former public renter early-access form has been retired, its route redirects to the Marketplace, and the public lead API now accepts Host registrations only. Previously submitted renter-interest records are preserved for authorized administration and remain subject to the Privacy Policy. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
 
+A new Philippine Marketplace compliance review identified additional blockers under DTI DAO 25-12 and the ITA IRR JAO 24-03: Trustmark registration for the covered platform/merchant roles, a prominent and continuously verified public online-merchant directory, and an effective consumer/merchant internal redress mechanism. The PIA must also be brought into line with NPC Circular 2026-01 (24 November 2026). The detailed requirement-to-evidence matrix is `docs/legal/marketplace-launch-compliance-matrix.md`. These are launch gates, not post-launch polish.
+
 ## Subscription and entitlement policy
 
 ### Permanent Free
@@ -107,8 +109,12 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Added listing gallery moderation and a public media stream that re-checks Host, listing, vehicle, workspace, evidence and image eligibility on each request.
 - Added evidence-aware checks to public catalogue, detail and renter inquiry routes. A legacy PREQUALIFIED status alone no longer grants public visibility or inquiry acceptance.
 - Added a daily expiry-review cron to unpublish listings whose Host, vehicle, workspace, required evidence, insurance or approved media is no longer eligible.
-- Keep public discovery, renter inquiries, booking and payment flags disabled until security, privacy/PIA, legal, commercial, staffed operations and notification reliability gates are approved.
-- Remaining engineering/security checks: production Blob-store access mode and private upload smoke test, malware/content scanning decision, data-retention/deletion/backup enforcement, plate/contact masking review, secure evidence-access audit, and full end-to-end upload/review/expiry tests.
+- The renter-inquiry route now prepares a tenant-scoped, deduplicated Host inbox notice and inserts it inside the same database transaction as the inquiry. If the durable notice cannot be inserted, the inquiry is rolled back rather than acknowledged without a Host alert. Unit regression coverage is included; final PR CI still must pass.
+- Keep public discovery, renter inquiries, booking and payment flags disabled until Trustmark, merchant directory, redress, security, privacy/PIA, legal, commercial, staffed operations and notification reliability gates are approved.
+- Remaining engineering/security checks: production Blob-store connection and private upload/download/negative-access tests, malware/content scanning, data-retention/deletion/backup enforcement, plate/contact masking, secure evidence-access audit, and full end-to-end upload/review/expiry tests.
+- Additional ITA/DTI implementation still required before public discovery: build the online-merchant directory (prominent homepage link, all eligible registered merchants, legally approved public fields, continuing verification) and the effective consumer/merchant redress workflow (report intake, reference, triage, response, takedown/appeal, audit, escalation and staffed ownership).
+- Trustmark operations still need verification for ROAM as a platform and for each Host as an applicable online merchant. Store verified certificate/security/OBD references and implement authentic, legally reviewed disclosure; do not simulate or self-issue a Trustmark.
+- Update and obtain PIA approval under NPC Circular 2026-01, including DPO/COP/process-owner sign-off, residual-risk acceptance, versioned audit record and annual/material-change review schedule.
 
 ### MP-02 — Public Marketplace Discovery
 **Priority: High**
@@ -118,8 +124,11 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Add sorting, pagination, SEO metadata, city/category landing pages, and responsive listing cards.
 - Complete public listing detail pages with photos, rates, deposits, usage policies, Host profile, and pickup area.
 - Add inquiry abuse prevention, rate limits, verified contact where appropriate, deduplication, and durable Host notifications.
+- Build a public online-merchant directory linked prominently from the Marketplace homepage, sourced from the approved merchant register, regularly refreshed, and continuously verified. Protect identity images, registration files and private contact data; have counsel approve the public-field/OBD/contact-mechanism approach.
+- Build a consumer/merchant internal redress channel for reporting unlawful listings, users, and platform information, with reference IDs, abuse prevention, triage, acknowledgement, response status, investigation, takedown/appeal, audit history and staffed escalation.
+- Implement content-monitoring policies and a proactive moderation/takedown process; expiry auto-unpublish alone is not sufficient legal-content monitoring.
 
-**Launch gates:** Public publication requires approved listing moderation, Host eligibility, privacy review, and complete Terms/Host agreement. Public inquiry submission requires abuse prevention, notification delivery/retry, and a staffed Host operations process. Keep both public marketplace flags disabled until separately approved.
+**Launch gates:** Public publication requires applicable Trustmark registrations, compliant merchant disclosures/directory, operational redress, approved listing moderation, Host eligibility, NPC Circular 2026-01-aligned privacy/PIA review, and complete Terms/Host agreement. Public inquiry submission requires abuse prevention, atomic durable Host inbox notification, measured email/operations delivery, and a staffed Host response process. Keep both public marketplace flags disabled until separately approved.
 
 ### MP-03 — Transactional Booking Engine
 **Priority: High; depends on MP-01 and MP-02**

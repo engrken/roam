@@ -6,9 +6,9 @@ import { getTenantAccess, canManageFleet, canManageWorkspaceSettings, workspaceW
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
-import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
+import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema, isMarketplaceHostOnboardingEnabled, isMarketplaceEvidenceUploadAcknowledged, MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION } from "@/lib/marketplace-host";
 import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
-import { MarketplaceImageSanitizationError, MarketplaceMalwareScanError, sanitizeMarketplaceImage, scanMarketplaceEvidence, type MarketplaceMalwareScanResult } from "@/lib/marketplace-evidence-security";
+import { MarketplaceImageSanitizationError, sanitizeMarketplaceImage } from "@/lib/marketplace-evidence-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -89,6 +89,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Choose a supported evidence or listing-media upload type." }, { status: 400 });
   }
 
+  const isDocumentUpload = target === "HOST_DOCUMENT" || target === "LISTING_DOCUMENT";
+  if (isDocumentUpload && !isMarketplaceEvidenceUploadAcknowledged(form.get("documentUploadAcknowledgementVersion"))) {
+    return NextResponse.json({ error: "Confirm the document upload responsibility notice before uploading this file." }, { status: 400 });
+  }
+
   const profile = await prisma.marketplaceHostProfile.findUnique({
     where: { tenantId: access.tenant.id },
     select: { id: true, providerType: true, status: true, identityDocumentConsentAt: true },
@@ -149,31 +154,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  let scanResult: MarketplaceMalwareScanResult;
-  try {
-    scanResult = await scanMarketplaceEvidence({
-      buffer: storedBytes,
-      fileName: storedFileName,
-      contentType: storedContentType,
-    });
-  } catch (error) {
-    if (error instanceof MarketplaceMalwareScanError) {
-      const infected = error.code === "MALWARE_DETECTED";
-      console.warn("Marketplace evidence malware gate rejected upload", {
-        code: error.code,
-        scanId: error.scanId,
-      });
-      return NextResponse.json(
-        { error: infected
-          ? "The uploaded file was rejected by the security scanner."
-          : "Marketplace evidence uploads are unavailable because the private malware scanner is not ready or could not verify this file." },
-        { status: infected ? 422 : 503 },
-      );
-    }
-    console.error("Marketplace evidence scanner failed", error);
-    return NextResponse.json({ error: "Marketplace evidence uploads are unavailable because the security scan could not be completed." }, { status: 503 });
-  }
-
   const pathname = "marketplace/" + access.tenant.id + "/" + profile.id + "/" + randomUUID() + "/" + storedFileName;
   let storedPath: string | null = null;
   try {
@@ -199,7 +179,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         });
         await tx.marketplaceListing.updateMany({ where: { id: listingId!, tenantId: access.tenant.id }, data: { isPublished: false } });
         await tx.platformAuditLog.create({
-          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion, imageWidth: sanitizedImage?.width ?? null, imageHeight: sanitizedImage?.height ?? null } },
+          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status, evidenceHandling: "IMAGE_REENCODED_TO_WEBP", imageWidth: sanitizedImage?.width ?? null, imageHeight: sanitizedImage?.height ?? null } },
         });
         return media;
       });
@@ -236,7 +216,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await tx.marketplaceListing.updateMany({ where: { tenantId: access.tenant.id }, data: { isPublished: false } });
       }
       await tx.platformAuditLog.create({
-        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion } },
+        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status, evidenceHandling: "HOST_ATTESTED_NO_AUTOMATED_MALWARE_SCAN", documentUploadAcknowledgementVersion: MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION } },
       });
       return document;
     });

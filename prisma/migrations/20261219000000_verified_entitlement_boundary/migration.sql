@@ -6,7 +6,13 @@ ALTER TABLE "Subscription"
 DO $$
 DECLARE
   legacy_match_count INTEGER;
+  legacy_population_count INTEGER;
 BEGIN
+  SELECT COUNT(*) INTO legacy_population_count
+  FROM "Subscription" AS s
+  WHERE s."tier" = 'ENTERPRISE'
+    AND s."trialPolicyVersion" = 0;
+
   SELECT COUNT(*) INTO legacy_match_count
   FROM "Subscription" AS s
   WHERE s."tier" = 'ENTERPRISE'
@@ -33,10 +39,12 @@ BEGIN
 
   -- A fresh database may contain no legacy tenants. Any partial or expanded
   -- match is unexpected and must be reviewed rather than grandfathered broadly.
-  IF legacy_match_count NOT IN (0, 2) THEN
+  IF legacy_population_count NOT IN (0, 2)
+    OR legacy_match_count <> legacy_population_count THEN
     RAISE EXCEPTION
-      'Entitlement migration blocked: expected zero or exactly two audited legacy Enterprise rows; found %.',
-      legacy_match_count;
+      'Entitlement migration blocked: expected zero or exactly two fully matching audited legacy Enterprise rows; found % eligible of % policy-v0 Enterprise rows.',
+      legacy_match_count,
+      legacy_population_count;
   END IF;
 
   IF legacy_match_count = 2 THEN

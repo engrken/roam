@@ -53,7 +53,7 @@ ROAM should not collect full IDs or additional personal information where a less
 
 ## 3. Proposed data flow and technical controls
 
-1. A workspace Owner/Admin saves Host legal/registration details. This alone does not verify the Host or publish listings.
+1. A workspace Owner/Admin may prepare a Host profile only when `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED=true`. The flag currently defaults false; while false, the workspace renders a pause notice and profile writes, listing creation/updates/submission and evidence uploads are rejected server-side with HTTP 503. This gate exists because genuine evidence must not be collected until lawful-basis, storage and file-safety controls have been approved and tested.
 2. A separate government-ID consent is recorded with version, timestamp and actor user ID. A draft may be saved without consent; government-ID upload and Host prequalification are blocked unless consent is recorded.
 3. Authorized workspace users upload supported evidence through an authenticated server endpoint. The endpoint enforces tenant/role checks, IP/user rate limits, a 4 MB size limit, an allow-list of PDF/JPEG/PNG/WebP types, and basic file-signature checks.
 4. Files are uploaded server-side to a private Vercel Blob store using private access. The application stores a private pathname and metadata; it does not return the Blob URL. Workspace and platform-admin downloads are proxied through authenticated routes.
@@ -113,6 +113,7 @@ The feature branch is designed to use Vercel Blob for private evidence storage a
 - [ ] Counsel confirms ITA/IRR merchant-verification requirements and the required fields/document classes for each Host type.
 - [ ] PIA approved under NPC Circular 2026-01: every Section 4(A) trigger and any independent NPC requirement assessed; the under-100-personnel exception for sensitive-personal-information processing evidenced or rejected with reasons; scope/data flows and inventory mapped; lawful bases, recipients/transfers, lifecycle, data amounts, location, risk likelihood/impact, mitigations and residual-risk acceptance recorded; stakeholders consulted; DPO/COP and process owner review/sign-off and management approval timestamped.
 - [ ] PIA governance established under NPC Circular 2026-01 Sections 5–10: documented procedure and accountability; auditable/version-controlled report; commencement/completion/approval/effectivity timestamps; DPO/COP/process-owner sign-off; management report; report and revised versions retained five years from latest approval; annual and material-change review. Record the actual newspaper publication date, calculate effectivity (15 calendar days later) and the 120-calendar-day transition from effectivity.
+- [ ] `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED` remains false until every evidence-collection prerequisite is satisfied; profile/listing/evidence write endpoints have negative tests confirming the fail-closed behavior.
 - [ ] Private Blob store connected to production, confirmed private, and upload/download/negative-access tests passed.
 - [ ] Malware scanning and safe image-processing control implemented and tested.
 - [ ] Record-specific retention schedule for Host evidence and redress cases, automated purge/archive and backup expiry implemented.

@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** Implementation prepared; awaiting automated verification and review  
+**Status:** CI verified and isolated migration SQL rehearsal passed; draft PR review and Prisma CLI rehearsal remain  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -66,7 +66,7 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - [x] Member additions and invitations count active memberships plus unexpired pending invitations inside the transaction.
 - [x] Invitation acceptance rechecks the effective limit and does not exceed capacity after a downgrade.
 - [x] Free fallback limits remain 1 vehicle / 1 branch / 1 member; configured paid limits, including `null` for unlimited, are preserved.
-- [x] Regression tests added for verified/unverified/pending/expired/grandfathered cases (execution pending CI).
+- [x] Regression tests for verified/unverified/pending/expired/grandfathered cases executed successfully in GitHub Actions CI.
 - [x] Roadmap and this log record the FM-02 objective and implementation scope; completion results pending CI/review.
 
 ### Implementation progress — December 19, 2026
@@ -83,7 +83,16 @@ Changes prepared on the feature branch:
 
 Files changed: prisma/schema.prisma; new migration; src/lib/plan-limits.ts; src/lib/tenant-access.ts; workspace vehicle, branch and team API routes; invitation acceptance; admin plan and subscription-payment routes; tests/plan-limits.test.mjs; docs/technical-roadmap.md; DEV_LOG.md.
 
-Not yet verified: no local repository clone was available in this environment, so Prisma, TypeScript, lint, unit tests, and production build have not been executed locally. No migration rehearsal has been run. These remain required CI/rehearsal checks before any release review.
+### Verification results — December 19, 2026
+
+**GitHub Actions CI:** Passed on PR #82 head `2f7819a40fc35c9b0185ecb3e60bb95f77c44f97` in run [50433749884](https://github.com/engrken/roam/actions/runs/50433749884). Successful steps: dependency installation; Prisma schema validation and client generation; TypeScript type-check; ESLint; unit tests; production build.
+
+**Isolated Neon migration SQL rehearsal:** Passed on temporary branch `fm02-entitlement-rehearsal-20261219` (branch ID `br-royal-grass-ao7x60tu`), forked from production `main` branch `br-super-silence-aoblklnj`. The branch is set to auto-expire at `2026-12-19T06:00:00Z` (2:00 PM PHT). Preflight matched exactly two Enterprise policy-v0 rows, both matching the audited legacy criteria. The additive DDL and PL/pgSQL guard executed successfully in a transaction. Post-checks confirmed the column exists, both legacy rows have the marker, the one `trialing` and one `manual_review` status remain unchanged, both historical dates remain unchanged, and both tenant statuses remain ACTIVE. Schema comparison against production `main` shows only the intended new nullable `Subscription.grandfatheredAt` column. A read-only check confirmed that production `main` still has no `grandfatheredAt` column.
+
+**Important limitation:** The SQL migration logic was rehearsed through Neon SQL on the isolated branch. The Prisma CLI command `npx prisma migrate deploy` was not executed against that branch because the Neon CLI and a local repository checkout were unavailable in this session. The repository CI passed Prisma validate/generate, but that is not a substitute for Prisma Migrate CLI execution.
+
+Local checks were not run because the container could not resolve GitHub for repository cloning. Do not claim a local test result. No production database migration, production deployment, or PR merge was performed.
+
 
 ### Acceptance criteria
 

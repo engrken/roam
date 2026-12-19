@@ -69,8 +69,17 @@ test("manual review and first-time pending payments do not grant paid entitlemen
     tier: "PRO", status: "manual_review", currentPeriodEnd: future,
   }, null, now), false);
   assert.equal(hasVerifiedPaidEntitlement({
+    tier: "PRO", status: "trialing", currentPeriodEnd: future,
+  }, null, now), false);
+  assert.equal(hasVerifiedPaidEntitlement({
+    tier: "PRO", status: "canceled", currentPeriodEnd: future,
+  }, null, now), false);
+  assert.equal(hasVerifiedPaidEntitlement({
     tier: "PRO", status: "payment_pending", currentPeriodEnd: future,
   }, { previousSubscriptionStatus: "manual_review", previousCurrentPeriodEnd: future }, now), false);
+  assert.equal(hasVerifiedPaidEntitlement({
+    tier: "PRO", status: "payment_pending", currentPeriodEnd: future,
+  }, { previousSubscriptionStatus: "trialing", previousCurrentPeriodEnd: future }, now), false);
 });
 
 test("a pending renewal preserves only the previously verified unexpired period", () => {

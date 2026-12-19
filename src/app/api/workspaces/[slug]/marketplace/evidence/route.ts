@@ -107,8 +107,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     if (!listing) return NextResponse.json({ error: "Vehicle listing not found." }, { status: 404 });
   }
-  if (documentType === "RENTAL_INSURANCE" && !parsedDocument?.success || (documentType === "RENTAL_INSURANCE" && !parsedDocument?.data.expiresAt)) {
+  if (documentType === "RENTAL_INSURANCE" && (!parsedDocument?.success || !parsedDocument.data.expiresAt)) {
     return NextResponse.json({ error: "Insurance evidence must include an expiry date." }, { status: 400 });
+  }
+  if (parsedDocument?.success) {
+    const issuedAt = parsedDocument.data.issuedAt ? new Date(parsedDocument.data.issuedAt) : null;
+    const expiresAt = parsedDocument.data.expiresAt ? new Date(parsedDocument.data.expiresAt) : null;
+    if (issuedAt && !Number.isFinite(issuedAt.getTime())) return NextResponse.json({ error: "Issue date is invalid." }, { status: 400 });
+    if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt <= new Date())) return NextResponse.json({ error: "Expiry date must be in the future." }, { status: 400 });
+    if (issuedAt && expiresAt && expiresAt <= issuedAt) return NextResponse.json({ error: "Expiry date must be later than the issue date." }, { status: 400 });
   }
 
   const pathname = "marketplace/" + access.tenant.id + "/" + profile.id + "/" + randomUUID() + "/" + safeFileName(file.name);

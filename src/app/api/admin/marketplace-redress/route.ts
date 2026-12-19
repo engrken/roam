@@ -34,7 +34,16 @@ export async function GET(request: NextRequest) {
     orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
     take: 200,
   });
-  return NextResponse.json({ cases });
+  const now = new Date();
+  const enrichedCases = cases.map(record => ({
+    ...record,
+    isOverdue: !["ACTION_TAKEN", "NO_ACTION", "CLOSED"].includes(record.status)
+      && record.dueAt.getTime() < now.getTime(),
+  }));
+  return NextResponse.json({
+    cases: enrichedCases,
+    overdueCount: enrichedCases.filter(record => record.isOverdue).length,
+  });
 }
 
 export async function PATCH(request: NextRequest) {

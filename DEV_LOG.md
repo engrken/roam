@@ -2,7 +2,7 @@
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-**Status:** In progress  
+**Status:** Implementation prepared; awaiting automated verification and review  
 **Started:** 2026-12-19  
 **Base:** `main` at `d6f58a277af4417b20c00e3aaa72534cc7a68cca`  
 **Working branch:** `feat/fm02-entitlement-state-integrity-20261219`  
@@ -43,6 +43,8 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - `src/app/api/workspaces/[slug]/branches/route.ts`
 - `src/app/api/workspaces/[slug]/team/route.ts`
 - `src/app/api/invitations/[token]/accept/route.ts`
+- `src/app/api/admin/plans/route.ts`
+- `src/app/api/admin/subscription-payments/route.ts`
 - `tests/plan-limits.test.mjs`
 - `tests/subscription-state.test.mjs`
 - `docs/technical-roadmap.md`
@@ -56,15 +58,31 @@ Centralize effective entitlement resolution and enforce it across premium featur
 
 ### Implementation checklist
 
-- [ ] Central entitlement helper validates tier, subscription status, current period end, pending-payment prior state, and explicit grandfather marker.
-- [ ] `hasWorkspaceTier` uses the centralized effective tier.
-- [ ] Vehicle and branch quota writes use effective limits inside transactions.
-- [ ] Plan changes and resource writes share a consistent tenant lock order.
-- [ ] Member additions and invitations count active memberships plus unexpired pending invitations inside the transaction.
-- [ ] Invitation acceptance rechecks the effective limit and does not exceed capacity after a downgrade.
-- [ ] Free fallback limits remain 1 vehicle / 1 branch / 1 member; configured paid limits, including `null` for unlimited, are preserved.
-- [ ] Regression tests cover verified/unverified/pending/expired/grandfathered cases.
-- [ ] Roadmap and this log record exact implementation and verification results.
+- [x] Central entitlement helper validates tier, subscription status, current period end, pending-payment prior state, and explicit grandfather marker.
+- [x] `hasWorkspaceTier` uses the centralized effective tier.
+- [x] Vehicle and branch quota writes use effective limits inside transactions.
+- [x] Plan changes and resource writes share a consistent tenant lock order.
+- [x] Member additions and invitations count active memberships plus unexpired pending invitations inside the transaction.
+- [x] Invitation acceptance rechecks the effective limit and does not exceed capacity after a downgrade.
+- [x] Free fallback limits remain 1 vehicle / 1 branch / 1 member; configured paid limits, including `null` for unlimited, are preserved.
+- [x] Regression tests added for verified/unverified/pending/expired/grandfathered cases (execution pending CI).
+- [x] Roadmap and this log record the FM-02 objective and implementation scope; completion results pending CI/review.
+
+### Implementation progress — December 19, 2026
+
+Changes prepared on the feature branch:
+
+- Added the nullable Subscription.grandfatheredAt field and additive migration 20261219000000_verified_entitlement_boundary. The migration matches only the two audited December 3, 2026 Enterprise policy-v0 records, checks for absence of billing records, payment submissions, plan-change requests, and refunds, and aborts if it finds one or any number other than two. An empty database is allowed.
+- Centralized verified entitlement and effective plan-limit resolution in src/lib/plan-limits.ts.
+- Changed hasWorkspaceTier to resolve effective entitlement, including prior verified period state during a pending renewal.
+- Updated vehicle and branch creation/reactivation to use effective limits inside serialized transactions.
+- Updated team member additions, invitations, and invitation acceptance to reserve active member plus pending-invitation capacity inside tenant-scoped transactions.
+- Changed paid plan assignments to remain in manual_review until payment is verified; explicit plan changes and verified payment approval clear the legacy grandfather marker.
+- Added unit regression cases for paid period expiry, manual review, first-time pending payments, pending renewals, grandfathered exceptions, Free fallback, and unlimited paid limits.
+
+Files changed: prisma/schema.prisma; new migration; src/lib/plan-limits.ts; src/lib/tenant-access.ts; workspace vehicle, branch and team API routes; invitation acceptance; admin plan and subscription-payment routes; tests/plan-limits.test.mjs; docs/technical-roadmap.md; DEV_LOG.md.
+
+Not yet verified: no local repository clone was available in this environment, so Prisma, TypeScript, lint, unit tests, and production build have not been executed locally. No migration rehearsal has been run. These remain required CI/rehearsal checks before any release review.
 
 ### Acceptance criteria
 

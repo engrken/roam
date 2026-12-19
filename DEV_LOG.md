@@ -43,6 +43,7 @@ Centralize effective entitlement resolution and enforce it across premium featur
 - `src/app/api/workspaces/[slug]/branches/route.ts`
 - `src/app/api/workspaces/[slug]/team/route.ts`
 - `src/app/api/invitations/[token]/accept/route.ts`
+- `src/app/api/workspaces/[slug]/navigation/route.ts`
 - `src/app/api/admin/plans/route.ts`
 - `src/app/api/admin/subscription-payments/route.ts`
 - `tests/plan-limits.test.mjs`
@@ -78,7 +79,7 @@ Changes prepared on the feature branch:
 - Updated vehicle and branch creation/reactivation to use effective limits inside serialized transactions.
 - Updated team member additions, invitations, and invitation acceptance to reserve active member plus pending-invitation capacity inside tenant-scoped transactions.
 - Ensured new/non-active paid assignments remain in manual_review until payment is verified; existing active paid periods retain their prior verified state when a platform administrator explicitly reassigns a plan. Any explicit plan reassignment/change and verified payment approval clear the legacy grandfather marker.
-- Added unit regression cases for paid period expiry, manual review, first-time pending payments, pending renewals, grandfathered exceptions, Free fallback, and unlimited paid limits.
+- Added unit regression cases for paid period expiry, missing period end, manual review, ordinary trialing, canceled, first-time pending payments, pending renewals, grandfathered exceptions, Free fallback, and unlimited paid limits.
 
 Files changed: prisma/schema.prisma; new migration; src/lib/plan-limits.ts; src/lib/tenant-access.ts; workspace vehicle, branch and team API routes; invitation acceptance; admin plan and subscription-payment routes; tests/plan-limits.test.mjs; docs/technical-roadmap.md; DEV_LOG.md.
 

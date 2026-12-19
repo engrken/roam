@@ -199,7 +199,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         });
         await tx.marketplaceListing.updateMany({ where: { id: listingId!, tenantId: access.tenant.id }, data: { isPublished: false } });
         await tx.platformAuditLog.create({
-          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status, malwareScanId: scanResult.scanId, imageWidth: sanitizedImage?.width ?? null, imageHeight: sanitizedImage?.height ?? null } },
+          data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.listing.media.uploaded", entityType: "marketplace_listing_media", entityId: media.id, details: { listingId, status: media.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion, imageWidth: sanitizedImage?.width ?? null, imageHeight: sanitizedImage?.height ?? null } },
         });
         return media;
       });
@@ -236,7 +236,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         await tx.marketplaceListing.updateMany({ where: { tenantId: access.tenant.id }, data: { isPublished: false } });
       }
       await tx.platformAuditLog.create({
-        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status, malwareScanId: scanResult.scanId } },
+        data: { actorUserId: access.user.id, actorEmail: access.user.email, action: "marketplace.verification.document.uploaded", entityType: "marketplace_verification_document", entityId: document.id, details: { documentType: document.documentType, listingId, status: document.status, malwareScanId: scanResult.scanId, malwareScannerEngine: scanResult.scannerEngine, malwareSignatureVersion: scanResult.signatureVersion } },
       });
       return document;
     });

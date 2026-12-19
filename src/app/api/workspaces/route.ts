@@ -39,6 +39,14 @@ function matchesFileSignature(type: string, bytes: Buffer) {
   return false;
 }
 
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
+  return NextResponse.json({
+    businessVerificationEnabled: process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED === "true",
+  }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
+}
+
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to create a workspace." }, { status: 401 });
@@ -50,79 +58,103 @@ export async function POST(request: NextRequest) {
   const name = String(form.get("businessName") || "").trim();
   const phone = String(form.get("phone") || "").trim();
   const requestedReferralCode = String(form.get("referralCode") || "").trim().toUpperCase();
-  const parsedBusiness = tenantBusinessProfileSchema.safeParse({
+  const businessVerificationEnabled = process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED === "true";
+  const businessPayloadKeys = [
+    "legalName", "tradingName", "entityType", "registrationAuthority",
+    "registrationNumber", "registeredAddress", "businessRegistrationDocument",
+    "documentUploadAcknowledgementVersion",
+  ];
+  const suppliedBusinessPayload = businessPayloadKeys.some((key) => form.has(key));
+  if (!businessVerificationEnabled && suppliedBusinessPayload) {
+    return NextResponse.json({
+      error: "Business-registration collection is temporarily paused. Create the workspace without registration documents and submit them when verification intake reopens.",
+    }, { status: 503 });
+  }
+
+  if (name.length < 2 || name.length > 100) {
+    return NextResponse.json({ error: "Business or workspace name must be between 2 and 100 characters." }, { status: 400 });
+  }
+  if (phone.length > 40) return NextResponse.json({ error: "Phone number must be 40 characters or fewer." }, { status: 400 });
+
+  const [userAllowed, ipAllowed] = await Promise.all([
+    consumeRateLimit("workspace-create-user", user.id, 5, 60 * 60 * 1000),
+    consumeRateLimit("workspace-create-ip", getClientIp(request.headers), 10, 60 * 60 * 1000),
+  ]);
+  if (!userAllowed || !ipAllowed) return NextResponse.json({ error: "Too many workspace registrations. Please try again later." }, { status: 429 });
+
+  const parsedBusiness = businessVerificationEnabled ? tenantBusinessProfileSchema.safeParse({
     legalName: form.get("legalName"),
     tradingName: form.get("tradingName"),
     entityType: form.get("entityType"),
     registrationAuthority: form.get("registrationAuthority"),
     registrationNumber: form.get("registrationNumber"),
     registeredAddress: form.get("registeredAddress"),
-  });
-  if (name.length < 2 || name.length > 100) {
-    return NextResponse.json({ error: "Business or workspace name must be between 2 and 100 characters." }, { status: 400 });
-  }
-  if (!parsedBusiness.success) {
-    return NextResponse.json({ error: parsedBusiness.error.issues[0]?.message || "Check the business registration details." }, { status: 400 });
-  }
-  if (phone.length > 40) return NextResponse.json({ error: "Phone number must be 40 characters or fewer." }, { status: 400 });
+  }) : null;
+  let file: File | null = null;
+  let privateStoreId: string | null = null;
+  let storedBytes: Buffer<ArrayBufferLike> | null = null;
+  let storedContentType = "";
+  let storedFileName = "";
+  let storedPath: string | null = null;
 
-  const file = form.get("businessRegistrationDocument");
-  if (!(file instanceof File) || file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
-    return NextResponse.json({ error: "Upload one business registration document no larger than 4 MB to create the workspace." }, { status: 400 });
-  }
-  if (!allowedTypes.has(file.type)) {
-    return NextResponse.json({ error: "Only PDF, JPG, PNG, and WebP business documents are accepted." }, { status: 400 });
-  }
-  if (!isTenantBusinessDocumentUploadAcknowledged(form.get("documentUploadAcknowledgementVersion"))) {
-    return NextResponse.json({ error: "Confirm the business-document upload notice before submitting." }, { status: 400 });
-  }
+  if (businessVerificationEnabled) {
+    if (!parsedBusiness?.success) {
+      return NextResponse.json({ error: parsedBusiness?.error.issues[0]?.message || "Check the business registration details." }, { status: 400 });
+    }
+    const submittedFile = form.get("businessRegistrationDocument");
+    if (!(submittedFile instanceof File) || submittedFile.size < 1 || submittedFile.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: "Upload one business registration document no larger than 4 MB." }, { status: 400 });
+    }
+    file = submittedFile;
+    if (!allowedTypes.has(file.type)) {
+      return NextResponse.json({ error: "Only PDF, JPG, PNG, and WebP business documents are accepted." }, { status: 400 });
+    }
+    if (!isTenantBusinessDocumentUploadAcknowledged(form.get("documentUploadAcknowledgementVersion"))) {
+      return NextResponse.json({ error: "Confirm the business-document upload notice before submitting." }, { status: 400 });
+    }
 
-  const [userAllowed, ipAllowed] = await Promise.all([
-    consumeRateLimit("tenant-business-registration-user", user.id, 5, 60 * 60 * 1000),
-    consumeRateLimit("tenant-business-registration-ip", getClientIp(request.headers), 10, 60 * 60 * 1000),
-  ]);
-  if (!userAllowed || !ipAllowed) return NextResponse.json({ error: "Too many workspace registrations. Please try again later." }, { status: 429 });
+    privateStoreId = getMarketplacePrivateBlobStoreId();
+    if (!privateStoreId) {
+      return NextResponse.json({ error: "Private business-document storage is not connected. Workspace registration cannot accept a document until secure storage is available." }, { status: 503 });
+    }
 
-  const privateStoreId = getMarketplacePrivateBlobStoreId();
-  if (!privateStoreId) {
-    return NextResponse.json({ error: "Private business-document storage is not connected. Workspace registration cannot accept a document until secure storage is available." }, { status: 503 });
-  }
-
-  const bytes = Buffer.from(await file.arrayBuffer());
-  if (!matchesFileSignature(file.type, bytes)) {
-    return NextResponse.json({ error: "The file contents do not match the selected file type." }, { status: 400 });
-  }
-
-  let storedBytes: Buffer<ArrayBufferLike> = bytes;
-  let storedContentType = file.type;
-  let storedFileName = safeFileName(file.name);
-  if (imageTypes.has(file.type)) {
-    try {
-      const sanitized = await sanitizeMarketplaceImage(bytes, file.type as "image/jpeg" | "image/png" | "image/webp");
-      storedBytes = sanitized.buffer;
-      storedContentType = sanitized.contentType;
-      storedFileName = storedFileName.replace(/\\.[^.]+$/, "") + ".webp";
-    } catch (error) {
-      const message = error instanceof MarketplaceImageSanitizationError
-        ? error.message
-        : "The uploaded business document image could not be safely processed.";
-      return NextResponse.json({ error: message }, { status: 400 });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (!matchesFileSignature(file.type, bytes)) {
+      return NextResponse.json({ error: "The file contents do not match the selected file type." }, { status: 400 });
+    }
+    storedBytes = bytes;
+    storedContentType = file.type;
+    storedFileName = safeFileName(file.name);
+    if (imageTypes.has(file.type)) {
+      try {
+        const sanitized = await sanitizeMarketplaceImage(bytes, file.type as "image/jpeg" | "image/png" | "image/webp");
+        storedBytes = sanitized.buffer;
+        storedContentType = sanitized.contentType;
+        storedFileName = storedFileName.replace(/\\.[^.]+$/, "") + ".webp";
+      } catch (error) {
+        const message = error instanceof MarketplaceImageSanitizationError
+          ? error.message
+          : "The uploaded business document image could not be safely processed.";
+        return NextResponse.json({ error: message }, { status: 400 });
+      }
     }
   }
 
-  const requestedPath = "tenant-business-verification/" + user.id + "/" + randomUUID() + "/" + storedFileName;
-  let storedPath: string | null = null;
+  const base = makeSlug(name) || "rental-business";
+  const slug = `${base}-${randomBytes(3).toString("hex")}`;
   try {
-    const blob = await put(requestedPath, storedBytes, {
-      access: "private",
-      storeId: privateStoreId,
-      addRandomSuffix: false,
-      contentType: storedContentType,
-    });
-    storedPath = blob.pathname;
-
-    const base = makeSlug(name) || "rental-business";
-    const slug = `${base}-${randomBytes(3).toString("hex")}`;
+    let blobPath: string | null = null;
+    if (businessVerificationEnabled && file && storedBytes && privateStoreId) {
+      const requestedPath = "tenant-business-verification/" + user.id + "/" + randomUUID() + "/" + storedFileName;
+      const blob = await put(requestedPath, storedBytes, {
+        access: "private",
+        storeId: privateStoreId,
+        addRandomSuffix: false,
+        contentType: storedContentType,
+      });
+      blobPath = blob.pathname;
+      storedPath = blob.pathname;
+    }
     const workspace = await prisma.$transaction(async (tx) => {
       const plans = [
         { tier: "FREE" as const, name: "Free", monthlyPrice: 0, maxVehicles: 1, maxBranches: 1, maxStaff: 1 },
@@ -161,17 +193,37 @@ export async function POST(request: NextRequest) {
           referralCode: randomBytes(6).toString("hex").toUpperCase(),
         },
       });
-      const profile = await tx.tenantBusinessProfile.create({
-        data: { tenantId: tenant.id, ...parsedBusiness.data, status: "PENDING" },
-      });
-      const document = await tx.tenantBusinessDocument.create({
-        data: {
-          tenantId: tenant.id, businessProfileId: profile.id, documentType: "BUSINESS_REGISTRATION",
-          pathname: blob.pathname, fileName: storedFileName, contentType: storedContentType,
-          size: storedBytes.length, uploadedByUserId: user.id,
-        },
-        select: { id: true, documentType: true, status: true, fileName: true, contentType: true, size: true, createdAt: true },
-      });
+      let profileStatus: string | null = null;
+      let documentStatus: string | null = null;
+      if (businessVerificationEnabled && parsedBusiness?.success && blobPath && storedBytes && file) {
+        const profile = await tx.tenantBusinessProfile.create({
+          data: { tenantId: tenant.id, ...parsedBusiness.data, status: "PENDING" },
+        });
+        const document = await tx.tenantBusinessDocument.create({
+          data: {
+            tenantId: tenant.id, businessProfileId: profile.id, documentType: "BUSINESS_REGISTRATION",
+            pathname: blobPath, fileName: storedFileName, contentType: storedContentType,
+            size: storedBytes.length, uploadedByUserId: user.id,
+          },
+          select: { id: true, documentType: true, status: true, fileName: true, contentType: true, size: true, createdAt: true },
+        });
+        profileStatus = profile.status;
+        documentStatus = document.status;
+        await tx.platformAuditLog.create({
+          data: {
+            actorUserId: user.id, actorEmail: user.email,
+            action: "tenant.business_verification.submitted",
+            entityType: "tenant_business_profile", entityId: profile.id,
+            details: {
+              registrationAuthority: profile.registrationAuthority,
+              documentType: document.documentType,
+              documentStatus: document.status,
+              evidenceHandling: imageTypes.has(file.type) ? "IMAGE_REENCODED_TO_WEBP" : "HOST_ATTESTED_NO_AUTOMATED_MALWARE_SCAN",
+              documentUploadAcknowledgementVersion: TENANT_BUSINESS_DOCUMENT_UPLOAD_ACKNOWLEDGEMENT_VERSION,
+            },
+          },
+        });
+      }
       await tx.membership.create({ data: { tenantId: tenant.id, userId: user.id, role: "OWNER" } });
       await tx.branch.create({ data: { tenantId: tenant.id, name: "Main Branch", code: "MAIN" } });
 
@@ -201,28 +253,14 @@ export async function POST(request: NextRequest) {
       await tx.subscription.create({
         data: { tenantId: tenant.id, planId: freePlan.id, tier: "FREE", status: "active" },
       });
-      await tx.platformAuditLog.create({
-        data: {
-          actorUserId: user.id, actorEmail: user.email,
-          action: "tenant.business_verification.submitted",
-          entityType: "tenant_business_profile", entityId: profile.id,
-          details: {
-            registrationAuthority: profile.registrationAuthority,
-            documentType: document.documentType,
-            documentStatus: document.status,
-            evidenceHandling: imageTypes.has(file.type) ? "IMAGE_REENCODED_TO_WEBP" : "HOST_ATTESTED_NO_AUTOMATED_MALWARE_SCAN",
-            documentUploadAcknowledgementVersion: TENANT_BUSINESS_DOCUMENT_UPLOAD_ACKNOWLEDGEMENT_VERSION,
-          },
-        },
-      });
-      return { ...tenant, businessProfileStatus: profile.status, businessDocumentStatus: document.status };
+      return { ...tenant, businessProfileStatus: profileStatus, businessDocumentStatus: documentStatus };
     });
     return NextResponse.json({
       workspace: { id: workspace.id, name: workspace.name, slug: workspace.slug, status: workspace.status },
-      businessVerification: { status: workspace.businessProfileStatus, documentStatus: workspace.businessDocumentStatus },
+      businessVerification: { status: workspace.businessProfileStatus || "NOT_SUBMITTED", documentStatus: workspace.businessDocumentStatus },
     }, { status: 201 });
   } catch (error) {
-    if (storedPath) {
+    if (storedPath && privateStoreId) {
       try { await del(storedPath, { storeId: privateStoreId }); } catch { console.error("Failed to clean up an uncommitted private business document."); }
     }
     if (error instanceof Error && error.message === "INVALID_REFERRAL_CODE") {

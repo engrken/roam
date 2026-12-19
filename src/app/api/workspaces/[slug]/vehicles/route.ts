@@ -120,7 +120,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if ("limit" in vehicle) return NextResponse.json({
       error: `Your ${vehicle.limit} plan allows up to ${vehicle.maximum} active vehicles. Upgrade your plan to add more.`,
       code: "VEHICLE_LIMIT_REACHED",
-    }, { status: 403 });
+    }, { status: 409 });
     return NextResponse.json({ vehicle: { id: vehicle.vehicle.id, make: vehicle.vehicle.make, model: vehicle.vehicle.model, plateNumber: vehicle.vehicle.plateNumber } }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "A vehicle with this plate number may already exist in this workspace." }, { status: 409 });
@@ -180,7 +180,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if ("limit" in result) return NextResponse.json({
       error: `Your ${result.planName} plan allows up to ${result.maximum} active vehicles. Upgrade your plan to reactivate this vehicle.`,
       code: "VEHICLE_LIMIT_REACHED",
-    }, { status: 403 });
+    }, { status: 409 });
     return NextResponse.json({ vehicle: { id, status: body.status } });
   }
 

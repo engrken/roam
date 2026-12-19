@@ -210,3 +210,30 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 **External dependencies / open blockers:** ROAM's applicable Trustmark registration and applicable Host registrations have not been evidenced in repository records; the public merchant directory and internal redress workflow are not implemented; the dedicated private Blob store remains disconnected from the ROAM project; malware scanning/safe image-processing and an approved evidence-retention/deletion schedule remain outstanding. No real evidence should be collected until storage/security/privacy prerequisites pass.
 
 **Verification:** GitHub Actions must run on the final branch head. Earlier MP-01 CI success applies only to its earlier SHA and does not verify these changes. Production is unchanged.
+
+## Marketplace merchant directory and consumer/merchant redress — December 19, 2026
+
+**Branch:** `feat/mp01-host-verification-evidence-20261219`  
+**Scope:** Engineering implementation only; no merge, production migration, deployment, or public feature-flag change.
+
+### Implemented
+
+- Added a public online-merchant directory route at `/marketplace/merchants`, with prominent links from the public homepage, Marketplace navigation and footer. A separate `ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED` switch controls publication and is default-off.
+- The directory query is limited to active-workspace Hosts with PREQUALIFIED status and current approved Host evidence. It does not expose identity images, evidence files, Host email addresses or phone numbers. The public field set still requires counsel/DTI approval, especially for individual Host addresses/registration details, and must be reconciled against every legally covered online merchant before it can be considered complete.
+- Added a public consumer/merchant reporting route at `/marketplace/redress`, a random reference, filing-email status lookup, validated categories/subject references, privacy notice acknowledgement, rate limiting, and a no-attachment initial intake.
+- Added the `MarketplaceRedressCase` Prisma model and additive migration `20261219020000_marketplace_redress`, including reporter information, category, case status/priority, privacy notice version, due date, public response, internal notes, assignment, timestamps and administrator alert state/attempts.
+- Public report creation and its platform audit record are saved in one transaction. Once saved, failure to send/update an administrator email alert does not cause the public endpoint to tell the reporter that the report itself failed.
+- Added private administrator alert email to the existing `ROAM_ADMIN_EMAILS` allowlist. Alerts contain only reference/category/priority and the authenticated queue URL, not reporter contact details or report content. Failed alerts are tracked and retryable; a `SENDING` state older than five minutes may be reclaimed for retry.
+- Added the platform-admin redress queue with case search/filter, priority, status transitions, reporter-facing responses, internal notes, assignment-on-review, seven-calendar-day follow-up timestamp, audit events and alert retry control. The API requires a reporter-visible acknowledgement before a case moves beyond NEW and requires an explanation before terminal resolution/closure.
+- Updated the Privacy Policy and working PIA to disclose report fields, purposes, recipients/access, alert pattern and retention/deletion gaps. Updated the legal compliance matrix and technical roadmap so implementation and remaining operational/legal gates are distinguished.
+
+### Outstanding acceptance / launch gates
+
+- Run Prisma validate/generate, type-check, lint, the complete test suite and production build on the final PR head; the latest CI results for the earlier FM-01/MP-01 code do not verify these new files.
+- Reconcile the directory against every covered online merchant, verify applicable Trustmark/merchant registration evidence, and obtain Philippine counsel/DTI/DPO approval of the public field set and communication/OBD method. Keep directory publication disabled until then.
+- Configure and verify `ROAM_ADMIN_EMAILS` and production SMTP; test new report alert delivery, SMTP failure, stale-send recovery, manual retry, authenticated admin access and reporter status lookup with mismatched/guessed references.
+- Assign a staffed report owner, operational response coverage, escalation/takedown/appeal handling, actual support/privacy contacts and service monitoring. The seven-day field is a follow-up/exhaustion checkpoint under the ITA framework, not a promise that every report will be resolved within seven days.
+- Approve and implement a record-specific retention, deletion, backup expiry and incident-response schedule for Host evidence and redress cases. The working PIA remains unsigned and is not legal or DPO approval.
+- The Marketplace evidence Blob store remains disconnected from ROAM Production. Do not collect genuine Host IDs, registration files, vehicle evidence or insurance documents until the Production-only store connection and private upload/download/negative-access tests pass.
+
+**Production status:** unchanged. Both public marketplace switches and the directory switch remain default-off. The branch is not authorized for production migration, merge or deployment by this work log.

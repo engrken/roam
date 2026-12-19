@@ -136,10 +136,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         },
         select: { id: true, createdAt: true, status: true },
       });
-      return { inquiry: created, tenantSlug: listing.tenant.slug, listingId: listing.id };
+      return { inquiry: created, tenantId: listing.tenantId, tenantSlug: listing.tenant.slug, listingId: listing.id };
     });
     await createAppNotification({
-      tenantId: inquiry.tenantSlug ? (await prisma.marketplaceBookingInquiry.findUnique({ where: { id: inquiry.inquiry.id }, select: { tenantId: true } }))?.tenantId || "" : "",
+      tenantId: inquiry.tenantId,
       audience: "TENANT",
       type: "MARKETPLACE_INQUIRY",
       title: "New marketplace rental inquiry",

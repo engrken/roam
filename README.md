@@ -70,9 +70,10 @@ ROAM includes authentication, invitation, booking, subscription and Host review 
 ### Marketplace development
 - Public Host registration with admin lead review. New renter waitlist submissions are retired; historical renter-interest records remain available to authorized administrators and are subject to the Privacy Policy.
 - Workspace Host profiles and private vehicle listing drafts, using existing fleet records.
-- Platform-admin preliminary screening with Host-facing feedback, durable in-app notifications, transactional email attempts, retry controls and audit history.
-- Host profiles and review messages are disclosed in the Privacy Policy; updated legal text requires current Terms and Privacy acceptance.
-- This workflow does not publish vehicle listings, accept marketplace bookings, collect renter payments, or certify identity, vehicle ownership, registration, roadworthiness, insurance or legal authority.
+- MP-01 Host evidence controls are under review on a feature branch: Host/legal registration metadata, separately recorded ID consent, private evidence/media uploads, role-protected downloads, document/media moderation, expiry-aware publication checks, and an auto-unpublish cron.
+- Platform-admin preliminary screening and evidence decisions create audit records and Host-facing notifications with email retry support.
+- These technical workflow controls are not a legal certification or proof of lawful processing. The feature branch is not deployed; public Marketplace flags remain disabled.
+- Public discovery, renter inquiries, bookings and payments remain gated pending private-storage smoke tests, malware scanning decisions, PIA/lawful-basis review, retention/deletion controls, complete operator/merchant details, counsel review, insurance/fee/refund/complaint terms, and staffed operations.
 - Marketplace interest, Host onboarding and Host notification records use additive Prisma migrations. Apply them only through the approved release process after CI and release review.
 
 ### Legal pages

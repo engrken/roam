@@ -311,3 +311,14 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - Added a regression test proving the helper uses the generated prefixed store ID and fails closed when only the obsolete alias is present.
 - No schema changes or Production feature-flag changes are included. The Vercel connection metadata is not an upload/download test. Authenticated upload/download, cross-tenant, unauthorized-role and unauthenticated-access tests remain outstanding.
 - All five Marketplace/Host-onboarding Production flags remain false. Host onboarding must remain disabled in Preview as well. No preview deployment or real Host evidence collection is authorized by this change.
+
+
+## Private Marketplace evidence access audit — December 19, 2026
+
+- Added a shared audit-event builder for private verification-document access.
+- Workspace Owner/Admin download requests and platform-admin download requests now record `marketplace.verification.document.access_granted` after the private Blob retrieval succeeds and before the response stream is returned.
+- Audit metadata is limited to actor ID/email, tenant ID, document ID/type, access channel and workspace role where applicable. Private Blob pathnames, Blob URLs, file names and file contents are not stored in the audit event.
+- Audit persistence is fail-closed: if the audit record cannot be written, the stream is cancelled and the document is not served.
+- Added unit tests for both access channels and for the audit metadata exclusion boundary.
+- No schema migration, secret, storage connection or feature-flag change. All Marketplace/Host-onboarding controls remain off; no real Host evidence is accepted.
+- CI verification is required on this exact branch head. This work does not substitute for synthetic private upload/download tests, tenant/role/unauthenticated negative tests, manual authenticated Production verification, or DPO/counsel/PIA approvals.

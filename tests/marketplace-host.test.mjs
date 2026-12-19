@@ -5,6 +5,7 @@ import {
   canSubmitMarketplaceListing,
   isMarketplaceReviewStatus,
   isMarketplaceListingPublic,
+  isMarketplaceHostOnboardingEnabled,
   marketplaceHostProfileSchema,
   marketplaceListingSchema,
   marketplaceHostVerificationIssues,
@@ -139,4 +140,13 @@ test("expired documents cannot qualify Host or listings, and insurance must have
   const noExpiry = verifiedListingDocuments.map(item => item.documentType === "RENTAL_INSURANCE" ? approved("RENTAL_INSURANCE") : item);
   assert.ok(marketplaceListingVerificationIssues({ documents: noExpiry, approvedMediaCount: 1, now }).includes("RENTAL_INSURANCE"));
   assert.ok(marketplaceListingVerificationIssues({ documents: verifiedListingDocuments, approvedMediaCount: 0, now }).includes("APPROVED_LISTING_IMAGE_REQUIRED"));
+});
+
+
+test("Host onboarding is fail-closed unless explicitly enabled", () => {
+  assert.equal(isMarketplaceHostOnboardingEnabled(undefined), false);
+  assert.equal(isMarketplaceHostOnboardingEnabled(""), false);
+  assert.equal(isMarketplaceHostOnboardingEnabled("false"), false);
+  assert.equal(isMarketplaceHostOnboardingEnabled("TRUE"), false);
+  assert.equal(isMarketplaceHostOnboardingEnabled("true"), true);
 });

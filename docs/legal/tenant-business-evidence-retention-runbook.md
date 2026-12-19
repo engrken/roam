@@ -72,5 +72,7 @@ If object deletion or database finalization fails, the job reports failure and r
 - Profile metadata, audit/event records, notifications, redress records and backups do not get deleted by this job.
 - The code does not verify or shorten Vercel/Neon backup retention. Obtain provider-specific deletion and backup-expiry commitments and document any residual retained copies.
 - No synthetic Vercel Blob upload/download/cleanup test or role/cross-tenant negative test has passed yet.
+- Evidence intake is controlled by `ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED`. When false, first-time workspace setup must not collect registration fields or files; basic workspace creation can continue without business verification. Existing Owners/Admins may still view existing records, while new evidence submissions are rejected.
+- The separate public Host-interest form may still collect name, email, location and contact information; it requires its own purpose/lawful-basis, retention and notice review even while evidence uploads are paused.
 - No Production migration or deployment of this branch has occurred.
 - The PIA, lawful-basis, operator/DPO details, vendor/subprocessor contracts and privacy notices are not approved. Do not collect genuine evidence or assign production retention deadlines until those gates are complete.

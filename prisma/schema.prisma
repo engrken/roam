@@ -125,6 +125,7 @@ enum MarketplaceEvidenceStatus {
   APPROVED
   REJECTED
   SUPERSEDED
+  DELETED
 }
 
 enum TenantBusinessVerificationStatus {
@@ -845,13 +846,19 @@ model TenantBusinessDocument {
   reviewNotes     String?                      @db.Text
   reviewedAt      DateTime?
   reviewedByUserId String?
-  uploadedByUserId String
+  uploadedByUserId String?
+  retentionDueAt   DateTime?
+  legalHoldAt      DateTime?
+  retentionNotes   String?                      @db.Text
+  deletedAt        DateTime?
+  deletedByUserId  String?
   createdAt       DateTime                     @default(now())
   updatedAt       DateTime                     @updatedAt
   tenant          Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   businessProfile TenantBusinessProfile       @relation(fields: [businessProfileId, tenantId], references: [id, tenantId], onDelete: Cascade)
   @@index([tenantId, businessProfileId, documentType, status])
   @@index([status, createdAt])
+  @@index([retentionDueAt, legalHoldAt, deletedAt])
 }
 
 model MarketplaceHostProfile {

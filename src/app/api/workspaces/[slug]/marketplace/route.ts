@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess, canManageWorkspaceSettings, workspaceWriteBlock } from "@/lib/tenant-access";
 import { prisma } from "@/lib/prisma";
 import { recordWorkspaceAudit } from "@/lib/workspace-audit";
-import { canEditMarketplaceStatus, MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION, marketplaceHostProfileSchema } from "@/lib/marketplace-host";
+import { canEditMarketplaceStatus, MARKETPLACE_IDENTITY_DOCUMENT_CONSENT_VERSION, marketplaceHostProfileSchema, isMarketplaceHostOnboardingEnabled } from "@/lib/marketplace-host";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const canViewHostEvidence = canManageWorkspaceSettings(access.role);
 
   return NextResponse.json({
-    hostOnboardingEnabled: process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED === "true",
+    hostOnboardingEnabled: isMarketplaceHostOnboardingEnabled(),
     role: access.role,
     workspace: { name: workspace?.name || "", email: workspace?.email || "", phone: workspace?.phone || "" },
     notifications,
@@ -124,7 +124,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Only workspace owners and administrators can manage marketplace host details." }, { status: 403 });
   }
 
-  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+  if (!isMarketplaceHostOnboardingEnabled()) {
     return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
 
@@ -228,7 +228,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Only workspace owners and administrators can submit the host profile." }, { status: 403 });
   }
 
-  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+  if (!isMarketplaceHostOnboardingEnabled()) {
     return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
   }
   const body = await request.json().catch(() => null);

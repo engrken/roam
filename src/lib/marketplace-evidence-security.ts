@@ -36,13 +36,18 @@ export type MarketplaceMalwareScanErrorCode =
   | "MALWARE_DETECTED";
 
 export class MarketplaceMalwareScanError extends Error {
+  readonly code: MarketplaceMalwareScanErrorCode;
+  readonly scanId: string | null;
+
   constructor(
-    public readonly code: MarketplaceMalwareScanErrorCode,
+    code: MarketplaceMalwareScanErrorCode,
     message: string,
-    public readonly scanId: string | null = null,
+    scanId: string | null = null,
   ) {
     super(message);
     this.name = "MarketplaceMalwareScanError";
+    this.code = code;
+    this.scanId = scanId;
   }
 }
 

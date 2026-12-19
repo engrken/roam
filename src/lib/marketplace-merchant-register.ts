@@ -108,8 +108,15 @@ export function summarizeMarketplaceMerchantWorkspace(
     : providerType === "INDIVIDUAL"
       ? "INDIVIDUAL_GOVERNMENT_ID"
       : "";
+  const businessRegistrationEvidenceStatus = business
+    ? evidenceStatus(businessDocuments, "BUSINESS_REGISTRATION", now)
+    : "NOT_RECORDED";
   const registrationEvidenceStatus = providerType === "BUSINESS"
-    ? business ? evidenceStatus(businessDocuments, "BUSINESS_REGISTRATION", now) : "NOT_RECORDED"
+    ? !business ? "NOT_RECORDED"
+      : business.status === "VERIFIED" && businessRegistrationEvidenceStatus === "APPROVED"
+        ? "APPROVED"
+        : business.status === "NEEDS_INFORMATION" ? "NEEDS_INFORMATION"
+          : businessRegistrationEvidenceStatus
     : providerType === "INDIVIDUAL"
       ? evidenceStatus(hostDocuments, "INDIVIDUAL_GOVERNMENT_ID", now)
       : "NOT_RECORDED";

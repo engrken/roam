@@ -120,15 +120,40 @@ test("public listings require explicit launch enablement, approved current evide
   assert.equal(isMarketplaceListingPublic({ ...eligible, listingDocuments: [] }), false);
 });
 
+test("business Host listings require approved tenant business registration verification", () => {
+  const businessHost = {
+    ...verifiedHost,
+    providerType: "BUSINESS",
+    registrationType: "DTI",
+    registrationNumber: "DTI-123",
+    documents: [
+      approved("BUSINESS_REGISTRATION"),
+      approved("BIR_CERTIFICATE"),
+      approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"),
+      approved("INDIVIDUAL_GOVERNMENT_ID"),
+    ],
+  };
+  const eligibleBusiness = {
+    publicEnabled: true, isPublished: true, listingStatus: "PREQUALIFIED",
+    hostStatus: "PREQUALIFIED", vehicleStatus: "AVAILABLE", tenantStatus: "ACTIVE",
+    tenantBusinessProfile: { status: "VERIFIED", documents: [approved("BUSINESS_REGISTRATION")] },
+    host: businessHost, listingDocuments: verifiedListingDocuments, approvedMediaCount: 1, now,
+  };
+  assert.equal(isMarketplaceListingPublic(eligibleBusiness), true);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: { status: "PENDING", documents: [approved("BUSINESS_REGISTRATION")] } }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: { status: "VERIFIED", documents: [ { documentType: "BUSINESS_REGISTRATION", status: "PENDING" } ] } }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: null }), false);
+});
+
 test("Host verification requires identity consent and approved current Host evidence", () => {
   assert.deepEqual(marketplaceHostVerificationIssues(verifiedHost), []);
   assert.ok(marketplaceHostVerificationIssues({ ...verifiedHost, identityDocumentConsentAt: null }).includes("IDENTITY_DOCUMENT_CONSENT_REQUIRED"));
   assert.ok(marketplaceHostVerificationIssues({ ...verifiedHost, documents: [approved("INDIVIDUAL_GOVERNMENT_ID")] }).includes("BIR_CERTIFICATE"));
 });
 
-test("business Host verification requires registration and BIR evidence", () => {
+test("business Host verification uses tenant registration review and still requires BIR and representative evidence", () => {
   const host = { ...verifiedHost, providerType: "BUSINESS", registrationType: "DTI", registrationNumber: "DTI-123",
-    documents: [approved("BUSINESS_REGISTRATION"), approved("BIR_CERTIFICATE"), approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"), approved("INDIVIDUAL_GOVERNMENT_ID")] };
+    documents: [approved("BIR_CERTIFICATE"), approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"), approved("INDIVIDUAL_GOVERNMENT_ID")] };
   assert.deepEqual(marketplaceHostVerificationIssues(host), []);
   assert.ok(marketplaceHostVerificationIssues({ ...host, registrationNumber: "" }).includes("BUSINESS_REGISTRATION_NUMBER_REQUIRED"));
   assert.ok(marketplaceHostVerificationIssues({ ...host, identityDocumentConsentAt: null }).includes("IDENTITY_DOCUMENT_CONSENT_REQUIRED"));

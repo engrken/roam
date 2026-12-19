@@ -38,13 +38,14 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
         hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true,
         deliveryAvailable: true, deliveryFee: true, includedKmPerDay: true, excessMileageRate: true, overtimeGraceMinutes: true,
         overtimeHourlyRate: true, withDriverOvertimeHourlyRate: true, securityDeposit: true, seats: true, transmission: true, color: true } },
-      tenant: { select: { status: true } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   });
   if (!listing || !isMarketplaceListingPublic({
     publicEnabled, isPublished: listing.isPublished, listingStatus: listing.status,
     hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
     tenantStatus: listing.tenant.status,
+    tenantBusinessProfile: listing.tenant.businessProfile ? { status: listing.tenant.businessProfile.status, documents: listing.tenant.businessProfile.documents } : null,
     host: {
       providerType: listing.hostProfile.providerType,
       legalName: listing.hostProfile.legalName,
@@ -84,7 +85,7 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
             {listing.media.length ? <div className="grid gap-1 bg-slate-950 sm:grid-cols-2">
               {listing.media.map((media) => <img key={media.id} src={`/api/marketplace/media/${encodeURIComponent(media.id)}`} alt={media.altText || listing.headline} className="h-64 w-full object-cover" loading="lazy"/>)}
             </div> : <div className="flex min-h-72 items-center justify-center bg-gradient-to-br from-slate-950 to-slate-700 text-cyan-200"><CarFront size={92}/></div>}
-            <div className="p-7"><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">{listing.vehicle.type.replaceAll("_"," ")}</p><h1 className="mt-2 text-3xl font-bold text-slate-950">{listing.headline}</h1><p className="mt-2 text-base text-slate-600">{listing.vehicle.make} {listing.vehicle.model} {listing.vehicle.year || ""}</p>
+            <div className="p-7"><p className="text-xs font-bold uppercase tracking-widest text-cyan-700">{listing.vehicle.type.replaceAll("_"," ")}</p><h1 className="mt-2 text-3xl font-bold text-slate-950">{listing.headline}</h1><p className="mt-2 text-base text-slate-600">{listing.vehicle.make} {listing.vehicle.model} {listing.vehicle.year || ""}</p>{listing.hostProfile.providerType === "BUSINESS" && <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">Business registration verified</span>}
               {listing.description && <p className="mt-6 whitespace-pre-wrap text-sm leading-7 text-slate-700">{listing.description}</p>}
               <div className="mt-7 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 text-sm text-slate-600">
                 <div className="flex items-center gap-2"><Users size={16}/>{listing.vehicle.seats ? `${listing.vehicle.seats} seats` : "Seats not specified"}</div>

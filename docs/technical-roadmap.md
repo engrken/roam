@@ -99,6 +99,17 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 - Make Free fixed-price/fixed-capacity in the admin plan editor; paid catalog values remain editable.
 - Audit all API routes and direct data mutations for plan-limit bypasses.
 
+### MP-02 — Tenant Business Registration Trust Verification
+**Status: implementation prepared on `feat/tenant-business-verification-20261219`; CI and production review pending.**
+
+- Require workspace creation to submit business legal name, entity structure, registration authority/number, registered address, and a primary DTI/SEC/CDA/local/other supporting registration document.
+- Store uploaded evidence in the dedicated private evidence Blob store; apply 4 MB PDF/JPEG/PNG/WebP allow-list, signature checks, image re-encoding and upload rate limits. The no-automated-malware-scanner decision remains explicit in the upload acknowledgement and Terms.
+- Add tenant-level verification profile/document records, replacement/resubmission, audited Owner/Admin downloads and a platform-admin review queue.
+- A primary business registration approval activates `VERIFIED`; rejection changes it to `NEEDS_INFORMATION`. The trust status is fail-closed and requires an approved `BUSINESS_REGISTRATION` document.
+- Business Hosts cannot publish marketplace listings until their tenant business-registration status is verified. Public merchant cards use a platform-review badge, not a government Trustmark claim. Individual Hosts continue through their separate identity/evidence checks.
+- New tenants start with evidence pending; existing tenants without a tenant-level review record remain unverified until they submit evidence.
+- This branch is not merged or deployed. Do not collect genuine business registration records from this code until CI, private-store smoke tests, access-control negatives, retention/deletion controls and the outstanding PIA/legal/operator reviews are complete. The privacy and Terms text remains an operational draft until the operator details and formal reviews are completed.
+
 ### MP-01 — Host Verification and Listing Quality
 **Priority: High**
 
@@ -254,3 +265,10 @@ The decision does not remove platform-side safeguards: uploads remain limited to
 The dedicated private Blob store `roam-marketplace-private-evidence` is now connected to ROAM through the `ROAM_MARKETPLACE_PRIVATE` prefix/OIDC connection, targeting Production and Preview. The application reads the generated `ROAM_MARKETPLACE_PRIVATE_STORE_ID`; it must never fall back to the legacy Blob token. This connection is not yet access-tested: complete authenticated upload/download and negative tenant/role/unauthorized-access tests before accepting real documents. Successful workspace Owner/Admin and platform-admin evidence retrievals now write `marketplace.verification.document.access_granted` platform audit events before the response stream is returned. The event records actor, tenant, document type, access channel and workspace role, but not the private pathname, Blob URL, file name or file content. If the audit record cannot be persisted, the stream is cancelled and the file is not served. The no-automated-scan residual risk still requires PIA/DPO/counsel review and recorded acceptance, alongside approved retention/deletion and vendor/transfer arrangements. Host onboarding and all public Marketplace flags remain default-off until their separate launch conditions are satisfied.
 
 No schema or migration changes are included in MP-02. Public Marketplace, inquiry, merchant directory, redress intake and Host onboarding controls remain default-off.
+
+
+### MP-02 follow-up — retention and processor inventory
+- Implemented (branch only): per-tenant business verification profile/document records, approval and public trust gating, plus per-file scheduled retention metadata, legal hold, audited deletion job and admin controls. No default retention period; no date means no purge.
+- Scope limited to the private Blob object belonging to `TenantBusinessDocument`. Profile metadata, other evidence types, redress, inquiries, audit logs, backups and third-party copies are not yet subject to automated erasure.
+- Added a draft retention runbook and initial processor/subprocessor inventory. Vercel/Neon contract execution, subprocessors, backup retention/deletion, SMTP/push/domain providers and cross-border analysis remain outstanding.
+- Production Host evidence and redress intake are being paused while approvals and operational safeguards are incomplete. PR #90 remains unmerged; no Production schema migration or deployment of the branch.

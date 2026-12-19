@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
       media: { where: { status: "APPROVED" }, select: { id: true } },
       vehicle: { select: { status: true } },
-      tenant: { select: { status: true } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   });
 
@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
       hostStatus: listing.hostProfile.status,
       vehicleStatus: listing.vehicle.status,
       tenantStatus: listing.tenant.status,
+      tenantBusinessProfile: listing.tenant.businessProfile ? { status: listing.tenant.businessProfile.status, documents: listing.tenant.businessProfile.documents } : null,
       host: {
         providerType: listing.hostProfile.providerType,
         legalName: listing.hostProfile.legalName,

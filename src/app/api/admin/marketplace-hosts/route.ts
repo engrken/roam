@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getPlatformAdmin } from "@/lib/platform-admin";
 import { prisma } from "@/lib/prisma";
+import { isTenantBusinessVerified } from "@/lib/tenant-business-verification";
 import {
   isMarketplaceReviewStatus,
   marketplaceHostVerificationIssues,
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
       tenant: {
         select: {
           id: true, name: true, slug: true, email: true, phone: true,
+          businessProfile: { select: { status: true } },
           memberships: { where: { role: "OWNER" }, take: 1, include: { user: { select: { name: true, email: true } } } },
           marketplaceHostNotifications: {
             orderBy: { createdAt: "desc" },
@@ -84,6 +86,7 @@ export async function GET(request: NextRequest) {
     tenant: {
       id: profile.tenant.id, name: profile.tenant.name, slug: profile.tenant.slug,
       email: profile.tenant.email, phone: profile.tenant.phone,
+      businessVerificationStatus: profile.tenant.businessProfile?.status || "NOT_SUBMITTED",
       owner: profile.tenant.memberships[0] ? {
         name: profile.tenant.memberships[0].user.name,
         email: profile.tenant.memberships[0].user.email,
@@ -141,7 +144,7 @@ export async function PATCH(request: NextRequest) {
             verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
             media: { where: { status: "APPROVED" }, select: { id: true } },
             vehicle: { select: { status: true } },
-            tenant: { select: { status: true } },
+            tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
           },
         });
         if (!listing) throw new Error("MARKETPLACE_RECORD_NOT_FOUND");
@@ -150,6 +153,7 @@ export async function PATCH(request: NextRequest) {
           || listing.hostProfile.status !== "PREQUALIFIED"
           || listing.vehicle.status !== "AVAILABLE"
           || !["ACTIVE", "TRIAL"].includes(listing.tenant.status)
+          || (listing.hostProfile.providerType === "BUSINESS" && !isTenantBusinessVerified(listing.tenant.businessProfile || {}))
           || marketplaceHostVerificationIssues({ ...listing.hostProfile, documents: listing.hostProfile.verificationDocuments }).length > 0
           || marketplaceListingVerificationIssues({ documents: listing.verificationDocuments, approvedMediaCount: listing.media.length }).length > 0
         )) throw new Error("LISTING_NOT_ELIGIBLE");

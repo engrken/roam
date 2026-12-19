@@ -125,6 +125,22 @@ enum MarketplaceEvidenceStatus {
   APPROVED
   REJECTED
   SUPERSEDED
+  DELETING
+  DELETED
+}
+
+enum TenantBusinessVerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  NEEDS_INFORMATION
+  VERIFIED
+}
+
+enum TenantBusinessDocumentType {
+  BUSINESS_REGISTRATION
+  BIR_CERTIFICATE
+  LOCAL_PERMIT
+  OTHER_SUPPORTING_DOCUMENT
 }
 
 model Tenant {
@@ -161,6 +177,8 @@ model Tenant {
   operatingExpenses OperatingExpense[]
   subscriptionChangeRequests SubscriptionChangeRequest[]
   subscriptionPaymentSubmissions SubscriptionPaymentSubmission[]
+  businessProfile TenantBusinessProfile?
+  businessVerificationDocuments TenantBusinessDocument[]
   marketplaceHostProfile MarketplaceHostProfile?
   marketplaceListings MarketplaceListing[]
   marketplaceVerificationDocuments MarketplaceVerificationDocument[]
@@ -794,6 +812,55 @@ model MarketplaceLead {
   @@index([createdAt])
 }
 
+
+model TenantBusinessProfile {
+  id                    String                           @id @default(cuid())
+  tenantId              String                           @unique
+  entityType            String
+  legalName             String
+  tradingName           String?
+  registrationAuthority String
+  registrationNumber    String
+  registeredAddress     String                           @db.Text
+  status                TenantBusinessVerificationStatus @default(PENDING)
+  reviewNotes           String?                          @db.Text
+  reviewedAt            DateTime?
+  reviewedByUserId      String?
+  createdAt             DateTime                         @default(now())
+  updatedAt             DateTime                         @updatedAt
+  tenant                Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents             TenantBusinessDocument[]
+  @@unique([id, tenantId])
+  @@index([status, createdAt])
+}
+
+model TenantBusinessDocument {
+  id              String                       @id @default(cuid())
+  tenantId        String
+  businessProfileId String
+  documentType    TenantBusinessDocumentType
+  pathname        String?                      @unique
+  fileName        String
+  contentType     String
+  size            Int
+  status          MarketplaceEvidenceStatus    @default(PENDING)
+  reviewNotes     String?                      @db.Text
+  reviewedAt      DateTime?
+  reviewedByUserId String?
+  uploadedByUserId String?
+  retentionDueAt   DateTime?
+  legalHoldAt      DateTime?
+  retentionNotes   String?                      @db.Text
+  deletedAt        DateTime?
+  deletedByUserId  String?
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
+  tenant          Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  businessProfile TenantBusinessProfile       @relation(fields: [businessProfileId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  @@index([tenantId, businessProfileId, documentType, status])
+  @@index([status, createdAt])
+  @@index([retentionDueAt, legalHoldAt, deletedAt])
+}
 
 model MarketplaceHostProfile {
   id            String               @id @default(cuid())

@@ -1,7 +1,7 @@
 # ROAM tenant onboarding guide
 
-**Product version:** 0.2.0  
-**Last updated:** November 23, 2026
+**Product version:** 0.3.0  
+**Last updated:** December 19, 2026
 
 This guide is for rental-business Owners and Admins setting up a ROAM Workspace for the first time.
 
@@ -13,10 +13,16 @@ You can continue using the Free plan for as long as it meets your needs. Upgrade
 
 The Main Branch is included on Free and can be edited from Branch management. Additional active branches require a plan with more branch capacity.
 
-## 1. Complete your business profile
-1. Open **Business settings**.
-2. Confirm your business name, contact information, currency and timezone.
-3. Use the correct pickup contact details so customers know how to reach your team.
+## 1. Complete your business profile and registration verification
+1. When creating the workspace, enter the registered legal business name, business structure, registration authority and number, and registered business address.
+2. Upload a supporting business-registration document such as DTI, SEC, CDA, local registration or other appropriate evidence. PDF/JPG/PNG/WebP files up to 4 MB are accepted.
+3. ROAM stores the document privately. A platform reviewer checks the registration details and uploaded evidence. Your business starts as **Pending**; uploading alone does not grant a trust badge.
+4. Open **Business settings** to view the review status, reviewer feedback, document history and to submit a corrected or additional document.
+5. The **Business Registration Verified** status appears only after ROAM approves the primary business-registration evidence. The status reflects ROAM&apos;s document review, not a government certification or a guarantee of every permit, tax or operating requirement.
+6. Keep the business details and supporting records current. Submit a replacement when the registered name, authority, number or document changes.
+7. Use accurate pickup contact details so customers know how to reach your team.
+
+ROAM does not automatically malware-scan submitted business documents. Upload only files you are authorized to share and have reviewed.
 
 ## 2. Add branches and vehicles
 1. Add your main pickup branch and its customer-facing address.

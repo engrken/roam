@@ -135,7 +135,7 @@ export function marketplaceHostVerificationIssues(input: {
   }
   const required = input.providerType === "INDIVIDUAL"
     ? ["INDIVIDUAL_GOVERNMENT_ID", "BIR_CERTIFICATE"]
-    : ["BUSINESS_REGISTRATION", "BIR_CERTIFICATE", "AUTHORIZED_REPRESENTATIVE_AUTHORITY", "INDIVIDUAL_GOVERNMENT_ID"];
+    : ["BIR_CERTIFICATE", "AUTHORIZED_REPRESENTATIVE_AUTHORITY", "INDIVIDUAL_GOVERNMENT_ID"];
   issues.push(...missingEvidence(required, input.documents, now));
   if (!input.identityDocumentConsentAt) issues.push("IDENTITY_DOCUMENT_CONSENT_REQUIRED");
   return issues;
@@ -157,6 +157,16 @@ export function marketplaceListingVerificationIssues(input: {
   return issues;
 }
 
+function hasVerifiedTenantBusinessRegistration(input: {
+  status?: string | null;
+  documents?: MarketplaceEvidence[];
+} | null | undefined) {
+  return input?.status === "VERIFIED"
+    && (input.documents || []).some((document) =>
+      document.documentType === "BUSINESS_REGISTRATION" && document.status === "APPROVED",
+    );
+}
+
 export function isMarketplaceListingPublic(input: {
   publicEnabled: boolean;
   isPublished: boolean;
@@ -164,6 +174,10 @@ export function isMarketplaceListingPublic(input: {
   hostStatus: string;
   vehicleStatus: string;
   tenantStatus: string;
+  tenantBusinessProfile?: {
+    status?: string | null;
+    documents?: MarketplaceEvidence[];
+  } | null;
   host: {
     providerType: string;
     legalName?: string | null;
@@ -180,6 +194,7 @@ export function isMarketplaceListingPublic(input: {
   if (!input.publicEnabled || !input.isPublished || input.listingStatus !== "PREQUALIFIED"
     || input.hostStatus !== "PREQUALIFIED" || input.vehicleStatus !== "AVAILABLE"
     || !["ACTIVE", "TRIAL"].includes(input.tenantStatus)) return false;
+  if (input.host.providerType === "BUSINESS" && !hasVerifiedTenantBusinessRegistration(input.tenantBusinessProfile)) return false;
   return marketplaceHostVerificationIssues({
     ...input.host, documents: input.host.documents, now: input.now,
   }).length === 0

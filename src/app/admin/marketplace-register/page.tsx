@@ -36,6 +36,14 @@ export default async function MarketplaceMerchantRegisterPage() {
       take: REGISTER_LIMIT + 1,
       select: {
         id: true, name: true, slug: true, email: true, phone: true, status: true, createdAt: true,
+        businessProfile: {
+          select: {
+            entityType: true, legalName: true, tradingName: true,
+            registrationAuthority: true, registrationNumber: true,
+            registeredAddress: true, status: true,
+            documents: { select: { documentType: true, status: true } },
+          },
+        },
         marketplaceHostProfile: {
           select: {
             id: true, providerType: true, displayName: true, email: true, phone: true,

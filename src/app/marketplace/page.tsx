@@ -34,6 +34,28 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     { hostProfile: { is: { status: "PREQUALIFIED" } } },
     { vehicle: { is: { status: "AVAILABLE" } } },
     { tenant: { is: { status: { in: ["ACTIVE", "TRIAL"] } } } },
+    {
+      OR: [
+        { hostProfile: { is: { providerType: "INDIVIDUAL" } } },
+        {
+          AND: [
+            { hostProfile: { is: { providerType: "BUSINESS" } } },
+            {
+              tenant: {
+                is: {
+                  businessProfile: {
+                    is: {
+                      status: "VERIFIED",
+                      documents: { some: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" } },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
   ];
   if (category) filters.push({ vehicle: { is: { type: category as never } } });
   if (city) filters.push({ hostProfile: { is: { city: { contains: city, mode: "insensitive" } } } });
@@ -62,7 +84,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
       media: { where: { status: "APPROVED" }, select: { id: true, altText: true, displayOrder: true } },
       vehicle: { select: { status: true, type: true, make: true, model: true, year: true, dailyRate: true, selfDriveEnabled: true, withDriverEnabled: true, withDriverDailyRate: true,
         hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true, seats: true, transmission: true } },
-      tenant: { select: { status: true } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   }) : [];
 
@@ -70,6 +92,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     publicEnabled, isPublished: listing.isPublished, listingStatus: listing.status,
     hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
     tenantStatus: listing.tenant.status,
+    tenantBusinessProfile: listing.tenant.businessProfile ? { status: listing.tenant.businessProfile.status, documents: listing.tenant.businessProfile.documents } : null,
     host: {
       providerType: listing.hostProfile.providerType,
       legalName: listing.hostProfile.legalName,
@@ -109,7 +132,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
             <h3 className="mt-2 text-lg font-bold text-slate-950">{listing.headline}</h3><p className="mt-1 text-sm text-slate-600">{listing.vehicle.make} {listing.vehicle.model}</p>
             <p className="mt-3 flex items-center gap-1 text-xs text-slate-500"><MapPin size={13}/>{[listing.hostProfile.city,listing.hostProfile.province].filter(Boolean).join(", ")}</p>
             <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-4"><div><p className="text-[10px] text-slate-500">Starting from</p><div className="text-xs font-bold text-slate-950">{listing.vehicle.selfDriveEnabled && <p>Self-drive: {money(Number(listing.vehicle.dailyRate))}/day{listing.vehicle.hourlyRate !== null ? " · " + money(Number(listing.vehicle.hourlyRate)) + "/hr" : ""}{listing.vehicle.weeklyRate !== null ? " · " + money(Number(listing.vehicle.weeklyRate)) + "/wk" : ""}</p>}{listing.vehicle.withDriverEnabled && <p>With driver: {money(Number(listing.vehicle.withDriverDailyRate))}/day{listing.vehicle.withDriverHourlyRate !== null ? " · " + money(Number(listing.vehicle.withDriverHourlyRate)) + "/hr" : ""}{listing.vehicle.withDriverWeeklyRate !== null ? " · " + money(Number(listing.vehicle.withDriverWeeklyRate)) + "/wk" : ""}</p>}</div></div><Link href={`/marketplace/${listing.id}`} className="inline-flex items-center gap-1 text-xs font-bold text-cyan-800 hover:text-cyan-600">View details <ArrowRight size={14}/></Link></div>
-            <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-500"><Store size={12}/> Hosted by {listing.hostProfile.displayName}</p>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="inline-flex items-center gap-1"><Store size={12}/> Hosted by {listing.hostProfile.displayName}</span>{listing.hostProfile.providerType === "BUSINESS" && <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800">Business registration verified</span>}</p>
           </div>
         </article>)}</div>
         : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><CarFront size={32} className="mx-auto text-slate-400"/><h3 className="mt-3 font-semibold text-slate-900">No published vehicles match your search</h3><p className="mt-1 text-sm text-slate-500">Try another vehicle type or city. More vehicles will appear as eligible Hosts publish listings.</p></div>}

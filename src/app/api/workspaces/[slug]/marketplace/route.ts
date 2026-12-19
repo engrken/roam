@@ -40,7 +40,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       orderBy: [{ createdAt: "desc" }],
       include: { branch: { select: { name: true } }, marketplaceListing: { select: { id: true } } },
     }),
-    prisma.tenant.findUnique({ where: { id: access.tenant.id }, select: { name: true, email: true, phone: true } }),
+    prisma.tenant.findUnique({
+      where: { id: access.tenant.id },
+      select: {
+        name: true, email: true, phone: true,
+        businessProfile: { select: { legalName: true, registeredAddress: true, registrationAuthority: true, registrationNumber: true, status: true } },
+      },
+    }),
     prisma.marketplaceHostNotification.findMany({
       where: { tenantId: access.tenant.id },
       orderBy: { createdAt: "desc" },
@@ -55,6 +61,13 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     hostOnboardingEnabled: isMarketplaceHostOnboardingEnabled(),
     role: access.role,
     workspace: { name: workspace?.name || "", email: workspace?.email || "", phone: workspace?.phone || "" },
+    businessRegistration: workspace?.businessProfile ? {
+      legalName: workspace.businessProfile.legalName,
+      registeredAddress: workspace.businessProfile.registeredAddress,
+      registrationType: workspace.businessProfile.registrationAuthority === "LGU" ? "OTHER" : workspace.businessProfile.registrationAuthority,
+      registrationNumber: workspace.businessProfile.registrationNumber,
+      status: workspace.businessProfile.status,
+    } : null,
     notifications,
     profile: profile ? {
       id: profile.id, providerType: profile.providerType, displayName: profile.displayName,

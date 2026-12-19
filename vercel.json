@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/marketplace-expiry-review",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/tenant-business-evidence-retention",
+      "schedule": "0 2 * * *"
     }
   ]
 }

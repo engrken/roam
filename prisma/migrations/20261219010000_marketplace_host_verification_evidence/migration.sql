@@ -4,7 +4,8 @@ ALTER TABLE "MarketplaceHostProfile"
   ADD COLUMN "registrationType" TEXT,
   ADD COLUMN "registrationNumber" TEXT,
   ADD COLUMN "identityDocumentConsentAt" TIMESTAMP(3),
-  ADD COLUMN "identityDocumentConsentVersion" TEXT;
+  ADD COLUMN "identityDocumentConsentVersion" TEXT,
+  ADD COLUMN "identityDocumentConsentByUserId" TEXT;
 
 CREATE TYPE "MarketplaceVerificationDocumentType" AS ENUM (
   'INDIVIDUAL_GOVERNMENT_ID',

@@ -166,7 +166,7 @@ export async function PATCH(request: NextRequest) {
       }
       if (code === "PLAN_UNAVAILABLE") return NextResponse.json({ error: "The tenant's assigned plan is no longer available." }, { status: 409 });
       if (code === "SUBSCRIPTION_CHANGE_PENDING") return NextResponse.json({ error: "Resolve the pending subscription change request before approving this payment." }, { status: 409 });
-      if (code === "FREE_PLAN_PAYMENT") return NextResponse.json({ error: "The Free plan does not require a subscription payment. Reject this submission or assign an eligible paid plan first." }, { status: 409 });
+      if (code === "FREE_PLAN_PAYMENT") return NextResponse.json({ error: "The subscription is currently on Free, so this submission cannot be approved. Reject it or allow it to expire, then assign a paid plan before accepting a new payment." }, { status: 409 });
       if (code === "PAYMENT_BELOW_PRICE") return NextResponse.json({ error: "The submitted amount is below the current plan's monthly price." }, { status: 400 });
       if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "A billing reference conflict prevented approval." }, { status: 409 });
       console.error("Subscription payment review failed", error);

@@ -196,11 +196,12 @@ export default function MarketplaceHostsAdminPage() {
           <div className="flex flex-wrap gap-4">
             <Link href="/admin" className="inline-flex items-center gap-2 text-sm text-cyan-300"><ArrowLeft size={15}/> Platform console</Link>
             <Link href="/admin/marketplace-leads" className="text-sm text-slate-400 hover:text-white">Marketplace leads</Link>
+            <Link href="/admin/marketplace-redress" className="text-sm text-cyan-300 hover:text-cyan-100">Consumer / merchant redress</Link>
             <Link href="/admin/audit-logs" className="text-sm text-slate-400 hover:text-white">Audit history</Link>
           </div>
           <p className="mt-4 text-xs font-bold tracking-[.2em] text-cyan-400">MARKETPLACE PRE-LAUNCH</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Host onboarding review</h1>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Review workspace Host profiles and vehicle listing drafts. This is a preliminary workflow only; no identity documents, vehicle documents or payment details are collected here.</p>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Review workspace Host profiles, private identity/business/vehicle evidence, and moderated vehicle listing media. Evidence files are served only through authenticated review routes and are not public.</p>
           <p className="mt-2 text-xs text-slate-500">Public catalog: {publicationEnabled ? "enabled" : "disabled pending launch readiness"}.</p>
         </div>
         <button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm hover:bg-white/5 disabled:opacity-50"><RefreshCw size={15}/> Refresh</button>

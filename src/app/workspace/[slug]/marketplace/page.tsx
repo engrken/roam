@@ -38,7 +38,7 @@ const money = (value: number) => new Intl.NumberFormat("en-PH", { style: "curren
 
 export default function WorkspaceMarketplacePage() {
   const { slug } = useParams<{ slug: string }>();
-  const [profile, setProfile] = useState<(HostForm & { id: string; status: HostStatus; hostMessage: string | null; submittedAt: string | null; listings: Listing[] }) | null>(null);
+  const [profile, setProfile] = useState<(HostForm & { id: string; status: HostStatus; hostMessage: string | null; submittedAt: string | null; identityDocumentConsentAt: string | null; verificationDocuments: Evidence[]; listings: Listing[] }) | null>(null);
   const [form, setForm] = useState<HostForm>(initialHostForm);
   const [eligibleVehicles, setEligibleVehicles] = useState<Vehicle[]>([]);
   const [notifications, setNotifications] = useState<HostNotification[]>([]);
@@ -53,6 +53,7 @@ export default function WorkspaceMarketplacePage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uploading, setUploading] = useState("");
+  const [insuranceExpiryByListing, setInsuranceExpiryByListing] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -288,10 +289,11 @@ export default function WorkspaceMarketplacePage() {
             <section className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
               <h4 className="text-xs font-semibold text-slate-700">Vehicle evidence</h4>
               <div className="mt-2 grid gap-2 md:grid-cols-2">{listingDocumentOptions.map(([type, label]) => <label key={type} className="grid gap-1 text-xs text-slate-600">{label}
-                <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={uploading !== "" || !listingEditable} onChange={onEvidenceInput("LISTING_DOCUMENT", type, listing.id)} />
+                {type === "RENTAL_INSURANCE" && <input type="date" required className="roam-input" min={new Date().toISOString().slice(0, 10)} value={insuranceExpiryByListing[listing.id] || ""} onChange={(event) => setInsuranceExpiryByListing((current) => ({ ...current, [listing.id]: event.target.value }))}/>}
+                <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={uploading !== "" || !listingEditable || (type === "RENTAL_INSURANCE" && !insuranceExpiryByListing[listing.id])} onChange={onEvidenceInput("LISTING_DOCUMENT", type, listing.id, type === "RENTAL_INSURANCE" ? insuranceExpiryByListing[listing.id] : undefined)} />
                 <span>{statusText(listing.verificationDocuments?.find((item) => item.documentType === type)?.status || "MISSING")}</span>
               </label>)}</div>
-              <div className="mt-2 grid gap-1">{listing.verificationDocuments?.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 text-xs"><span>{item.fileName} · {statusText(item.status)}{item.expiresAt ? " · expires " + new Date(item.expiresAt).toLocaleDateString("en-PH") : ""}</span>{listingEditable && <a className="underline" href={`/api/workspaces/${encodeURIComponent(slug)}/marketplace/evidence/${encodeURIComponent(item.id)}`}>Download</a>}</div>)}</div>
+              <div className="mt-2 grid gap-1">{listing.verificationDocuments?.map((item) => <div key={item.id} className="flex flex-wrap justify-between gap-2 text-xs"><span>{item.fileName} · {statusText(item.status)}{item.expiresAt ? " · expires " + new Date(item.expiresAt).toLocaleDateString("en-PH") : ""}</span>{profileEditable && <a className="underline" href={`/api/workspaces/${encodeURIComponent(slug)}/marketplace/evidence/${encodeURIComponent(item.id)}`}>Download</a>}</div>)}</div>
             </section>
             <section className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
               <h4 className="text-xs font-semibold text-slate-700">Listing photos</h4>

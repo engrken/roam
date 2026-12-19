@@ -63,6 +63,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         status: document.status,
         reviewNotes: document.reviewNotes,
         reviewedAt: document.reviewedAt,
+        deletedAt: document.deletedAt,
         createdAt: document.createdAt,
       })),
     } : null,

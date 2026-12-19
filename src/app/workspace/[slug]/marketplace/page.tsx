@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CalendarDays, CheckCircle2, ClipboardCheck, Plus, RefreshCw, Store } from "lucide-react";
 import { WorkspaceNav } from "@/components/workspace-nav";
+import { MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION } from "@/lib/marketplace-host";
 
 type HostStatus = "DRAFT" | "SUBMITTED" | "IN_REVIEW" | "NEEDS_INFORMATION" | "PREQUALIFIED" | "DECLINED" | "SUSPENDED";
 type ListingStatus = HostStatus;
@@ -114,6 +115,10 @@ export default function WorkspaceMarketplacePage() {
   }
 
   async function uploadEvidence(target: "HOST_DOCUMENT" | "LISTING_DOCUMENT" | "LISTING_MEDIA", file: File, documentType?: string, listingId?: string, issuedAt?: string, expiresAt?: string) {
+    if (target !== "LISTING_MEDIA") {
+      const acknowledged = window.confirm("ROAM does not automatically scan PDF evidence for malware. You are responsible for choosing a file you are authorized to share and reviewing it before upload. Confirm that this is the intended document, that you have authority to share its contents, and that it does not contain unnecessary information. Continue?");
+      if (!acknowledged) return;
+    }
     const key = target + ":" + (listingId || documentType || "host");
     setUploading(key); setError(""); setNotice("");
     try {
@@ -122,6 +127,7 @@ export default function WorkspaceMarketplacePage() {
       body.append("file", file);
       if (documentType) body.append("documentType", documentType);
       if (listingId) body.append("listingId", listingId);
+      if (target !== "LISTING_MEDIA") body.append("documentUploadAcknowledgementVersion", MARKETPLACE_EVIDENCE_UPLOAD_ACKNOWLEDGEMENT_VERSION);
       if (issuedAt) body.append("issuedAt", new Date(issuedAt).toISOString());
       if (expiresAt) body.append("expiresAt", new Date(expiresAt).toISOString());
       const response = await fetch(`/api/workspaces/${encodeURIComponent(slug)}/marketplace/evidence`, { method: "POST", body });
@@ -285,7 +291,7 @@ export default function WorkspaceMarketplacePage() {
       </section>
 
       <section className="roam-panel mt-5">
-        <div className="roam-panel-heading"><div><span className="roam-eyebrow">HOST VERIFICATION</span><h2>Provider documents</h2><p className="roam-guide-description">Upload current records for private review. Government ID upload requires the separate consent above. Insurance must include its expiry date.</p></div></div>
+        <div className="roam-panel-heading"><div><span className="roam-eyebrow">HOST VERIFICATION</span><h2>Provider documents</h2><p className="roam-guide-description">Upload current records for private review. Government ID upload requires the separate consent above. Insurance must include its expiry date. ROAM does not run automated malware scans on PDF evidence; review each document before you choose to upload it.</p></div></div>
         {!profile ? <p className="mt-3 text-sm text-slate-500">Save the Host profile first.</p> : <div className="mt-4 grid gap-3 md:grid-cols-2">
           {hostDocumentOptions[profile.providerType].map(([type, label]) => <article key={type} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <h3 className="font-semibold text-sm">{label}</h3>
@@ -316,7 +322,7 @@ export default function WorkspaceMarketplacePage() {
             <h4 className="mt-4 text-sm font-semibold text-slate-900">{listing.headline}</h4>{listing.description && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-600">{listing.description}</p>}
             {listing.hostMessage && <p className="mt-3 rounded-lg bg-sky-100 p-3 text-xs leading-5 text-sky-900">{listing.hostMessage}</p>}
             <section className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
-              <h4 className="text-xs font-semibold text-slate-700">Vehicle evidence</h4>
+              <h4 className="text-xs font-semibold text-slate-700">Vehicle evidence</h4><p className="mt-1 text-xs text-slate-500">PDF documents are not automatically malware-scanned. Upload only files you are authorized to share and have reviewed.</p>
               <div className="mt-2 grid gap-2 md:grid-cols-2">{listingDocumentOptions.map(([type, label]) => <label key={type} className="grid gap-1 text-xs text-slate-600">{label}
                 {type === "RENTAL_INSURANCE" && <input type="date" required className="roam-input" min={new Date().toISOString().slice(0, 10)} value={insuranceExpiryByListing[listing.id] || ""} onChange={(event) => setInsuranceExpiryByListing((current) => ({ ...current, [listing.id]: event.target.value }))}/>}
                 <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={uploading !== "" || !listingEditable || (type === "RENTAL_INSURANCE" && !insuranceExpiryByListing[listing.id])} onChange={onEvidenceInput("LISTING_DOCUMENT", type, listing.id, type === "RENTAL_INSURANCE" ? insuranceExpiryByListing[listing.id] : undefined)} />

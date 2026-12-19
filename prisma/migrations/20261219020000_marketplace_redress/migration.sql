@@ -15,6 +15,7 @@ CREATE TYPE "MarketplaceRedressCategory" AS ENUM (
 CREATE TYPE "MarketplaceRedressSubjectType" AS ENUM ('LISTING', 'HOST', 'USER', 'CONTENT', 'TRANSACTION', 'OTHER');
 CREATE TYPE "MarketplaceRedressStatus" AS ENUM ('NEW', 'ACKNOWLEDGED', 'IN_REVIEW', 'ACTION_TAKEN', 'NO_ACTION', 'CLOSED');
 CREATE TYPE "MarketplaceRedressPriority" AS ENUM ('NORMAL', 'URGENT');
+CREATE TYPE "MarketplaceRedressAlertStatus" AS ENUM ('PENDING', 'SENDING', 'SENT', 'FAILED');
 
 CREATE TABLE "MarketplaceRedressCase" (
   "id" TEXT NOT NULL,
@@ -29,6 +30,10 @@ CREATE TABLE "MarketplaceRedressCase" (
   "details" TEXT NOT NULL,
   "status" "MarketplaceRedressStatus" NOT NULL DEFAULT 'NEW',
   "priority" "MarketplaceRedressPriority" NOT NULL DEFAULT 'NORMAL',
+  "adminAlertStatus" "MarketplaceRedressAlertStatus" NOT NULL DEFAULT 'PENDING',
+  "adminAlertAttempts" INTEGER NOT NULL DEFAULT 0,
+  "adminAlertSentAt" TIMESTAMP(3),
+  "adminAlertError" TEXT,
   "privacyNoticeVersion" VARCHAR(80) NOT NULL,
   "privacyNoticeAcknowledgedAt" TIMESTAMP(3) NOT NULL,
   "acknowledgedAt" TIMESTAMP(3),

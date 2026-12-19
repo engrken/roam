@@ -57,7 +57,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
           vehicle: { select: { status: true } },
         },
       },
-      tenant: { select: { status: true } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true } } } },
     },
   }) : [];
 
@@ -81,6 +81,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
       hostStatus: profile.status,
       vehicleStatus: listing.vehicle.status,
       tenantStatus: profile.tenant.status,
+      tenantBusinessVerificationStatus: profile.tenant.businessProfile?.status || "NOT_SUBMITTED",
       host: {
         providerType: profile.providerType,
         legalName: profile.legalName,
@@ -132,7 +133,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
                       <h2 className="mt-1 text-xl font-bold text-slate-950">{merchant.legalName || merchant.displayName}</h2>
                       {merchant.displayName !== merchant.legalName && <p className="mt-1 text-sm text-slate-600">Trading / display name: {merchant.displayName}</p>}
                     </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Current evidence on file</span>
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{merchant.providerType === "BUSINESS" ? "Business registration verified" : "Current evidence on file"}</span>
                   </div>
                   <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
                     <div>

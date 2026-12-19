@@ -57,7 +57,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
           vehicle: { select: { status: true } },
         },
       },
-      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, legalName: true, tradingName: true, registeredAddress: true, registrationAuthority: true, registrationNumber: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   }) : [];
 
@@ -97,7 +97,17 @@ export default async function MarketplaceMerchantDirectoryPage() {
     }));
     // A record without a live, eligible listing has no working platform
     // contact channel and must not be represented as a contactable merchant.
-    return contactListing ? [{ ...profile, contactListingId: contactListing.id }] : [];
+    const verifiedBusinessProfile = profile.providerType === "BUSINESS" && profile.tenant.businessProfile
+      ? {
+        ...profile,
+        legalName: profile.tenant.businessProfile.legalName,
+        registeredAddress: profile.tenant.businessProfile.registeredAddress,
+        registrationType: profile.tenant.businessProfile.registrationAuthority,
+        registrationNumber: profile.tenant.businessProfile.registrationNumber,
+        displayName: profile.tenant.businessProfile.tradingName || profile.displayName,
+      }
+      : profile;
+    return contactListing ? [{ ...verifiedBusinessProfile, contactListingId: contactListing.id }] : [];
   });
 
   return (

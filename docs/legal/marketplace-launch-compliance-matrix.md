@@ -67,3 +67,13 @@ ROAM’s Marketplace code is being prepared behind launch flags. A code-level Ho
 - NPC Circular No. 2026-01, Updated Guidelines on the Conduct of Privacy Impact Assessment (24 November 2026): https://privacy.gov.ph/wp-content/uploads/2026/11/24-Nov-2026-Circular-Updated-Guidelines-on-the-Conduct-of-PIA-newspaper-pub.pdf
 - DTI E-Commerce Bureau, ITA IRR page: https://ecommerce.dti.gov.ph/implementing-rules-and-regulations/
 - Insurance Commission, motor vehicle insurance FAQs: https://www.insurance.gov.ph/faqs/
+
+
+## MP-02 business registration and retention implementation status — 19 December 2026
+
+- Tenant-level business registration is implemented on a development branch with private evidence upload, review, correction and a fail-closed trust status. It has not been merged/deployed or tested with real data.
+- A per-document retention mechanism now exists on the branch. A due date is not automatically assigned; all records remain unscheduled until an approved record-specific policy is supplied. Legal hold blocks scheduled deletion.
+- The daily purge only covers the private Blob object referenced by a `TenantBusinessDocument` row. It does not purge tenant business-profile metadata, other Host/vehicle evidence, redress/inquiry records, audit logs or provider backups. Full erasure and backup expiry remain unresolved.
+- A first-pass processor/subprocessor register identifies Vercel platform hosting/Blob and Neon Postgres, while SMTP, browser-push and domain/mail-routing providers still need to be identified and contractually assessed. Public DPA text is not evidence of an executed ROAM agreement.
+- No synthetic private Blob upload/download, cross-tenant authorization or full deletion/backup-expiry test has passed yet. The private store connection is metadata-confirmed only.
+- Production Host evidence onboarding and public Marketplace redress intake are being paused in Production while the PIA, lawful-basis, retention, operator/contact and staffed support gates remain open. This is a temporary operational pause, not a completed compliance approval.

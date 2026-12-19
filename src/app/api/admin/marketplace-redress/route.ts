@@ -66,15 +66,15 @@ export async function PATCH(request: NextRequest) {
   try {
     const updated = await prisma.$transaction(async (tx) => {
       const previous = await tx.marketplaceRedressCase.findUnique({ where: { reference } });
-      if (!previous) throw new Error("REDARESS_CASE_NOT_FOUND");
+      if (!previous) throw new Error("REDRESS_CASE_NOT_FOUND");
 
       const nextStatus = status || previous.status;
       if (!canTransitionMarketplaceRedressStatus(previous.status, nextStatus)) {
-        throw new Error("REDARESS_STATUS_TRANSITION_INVALID");
+        throw new Error("REDRESS_STATUS_TRANSITION_INVALID");
       }
       const nextPublicResponse = hasPublicResponse ? publicResponse || null : previous.publicResponse;
       if (["ACTION_TAKEN", "NO_ACTION", "CLOSED"].includes(nextStatus) && !nextPublicResponse?.trim()) {
-        throw new Error("REDARESS_PUBLIC_RESPONSE_REQUIRED");
+        throw new Error("REDRESS_PUBLIC_RESPONSE_REQUIRED");
       }
 
       const now = new Date();
@@ -118,9 +118,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ report: updated });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code === "REDARESS_CASE_NOT_FOUND") return NextResponse.json({ error: "Report not found." }, { status: 404 });
-    if (code === "REDARESS_STATUS_TRANSITION_INVALID") return NextResponse.json({ error: "That report status transition is not allowed." }, { status: 409 });
-    if (code === "REDARESS_PUBLIC_RESPONSE_REQUIRED") return NextResponse.json({ error: "Add a response visible to the reporter before resolving or closing the report." }, { status: 409 });
+    if (code === "REDRESS_CASE_NOT_FOUND") return NextResponse.json({ error: "Report not found." }, { status: 404 });
+    if (code === "REDRESS_STATUS_TRANSITION_INVALID") return NextResponse.json({ error: "That report status transition is not allowed." }, { status: 409 });
+    if (code === "REDRESS_PUBLIC_RESPONSE_REQUIRED") return NextResponse.json({ error: "Add a response visible to the reporter before resolving or closing the report." }, { status: 409 });
     console.error("Marketplace redress update failed", error);
     return NextResponse.json({ error: "Unable to update the report." }, { status: 500 });
   }

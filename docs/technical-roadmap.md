@@ -90,7 +90,7 @@ Existing administrator-configured paid-plan prices and capacities must not be ov
 **Priority: High**
 
 - Consolidate resource and feature gates into shared server-side entitlement policies.
-- Standardize errors such as `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE`.
+- Standardize machine-readable API errors: `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, `MEMBER_LIMIT_REACHED`, and `FEATURE_NOT_AVAILABLE` (including the affected feature and minimum tier where relevant).
 - Make downgrades non-destructive and booking-safe.
 - Make Free fixed-price/fixed-capacity in the admin plan editor; paid catalog values remain editable.
 - Audit all API routes and direct data mutations for plan-limit bypasses.
@@ -202,3 +202,14 @@ The production audit identified two existing `trialPolicyVersion = 0` Enterprise
 **FM-01 rollout decision: grandfather both existing Enterprise tenants for this migration.** The migration leaves their subscription tier, status, plan reference, historical dates, and tenant status unchanged. This is a conservative non-downgrade decision; the absence of payment history and the age of historical dates are not sufficient grounds for an automated entitlement reduction.
 
 This exception applies only to the two already-existing policy-v0 records. It does not create a new Enterprise signup path or alter the paid plan catalog. Any later conversion, suspension, or entitlement change must be a separate, explicit, audited platform-administration decision with the affected tenant reviewed first.
+
+
+### FM-02 implementation and release status — December 19, 2026
+
+The implementation now centralizes paid entitlement resolution, applies effective limits to vehicles/branches/members/invitations, preserves the two explicitly grandfathered legacy Enterprise subscriptions, and distinguishes the assigned subscription from the effective plan in the account UI. API plan-limit and feature-gate responses now expose stable machine-readable codes.
+
+GitHub Actions code verification passed on the latest code head `7924fb5c5728500e4435126c9aa5ded95155b057` (run `50437693869`): Prisma validation/client generation, typecheck, lint, unit tests, and production build.
+
+The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal. A branch-scoped Prisma CLI workflow has been added and the existing pre-FM-01 Neon runner was verified as an appropriate baseline. The workflow currently cannot connect because repository secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured; it stopped before checkout or any migration. Configure that secret with the direct (non-pooled) URL for the isolated runner, then rerun the workflow. Do not use production credentials.
+
+FM-02 remains an open draft PR. Do not merge, apply the migration to production, or deploy until the Prisma CLI rehearsal succeeds and the final review is complete.

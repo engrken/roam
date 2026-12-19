@@ -345,3 +345,15 @@ Production database and Vercel deployment remain unchanged. PR #82 remains open 
 - Added unit tests for both access channels and for the audit metadata exclusion boundary.
 - No schema migration, secret, storage connection or feature-flag change. All Marketplace/Host-onboarding controls remain off; no real Host evidence is accepted.
 - CI verification is required on this exact branch head. This work does not substitute for synthetic private upload/download tests, tenant/role/unauthenticated negative tests, manual authenticated Production verification, or DPO/counsel/PIA approvals.
+
+## MP-02 follow-up — retention controls and processor inventory
+**Status:** Added to `feat/tenant-business-verification-20261219`; CI and deployment verification pending.
+
+- Added explicit per-file retention scheduling and legal-hold metadata for tenant business-verification documents. No retention date is assigned automatically.
+- Added an authenticated daily retention route using the dedicated private Blob store. It claims due records before deletion, blocks downloads while deletion is in progress, finalizes a tombstone and audit event, and leaves failed rows in a retryable state.
+- Added admin controls for a policy-backed deletion date and legal hold, with an audit event and a reason field. Added a retention runbook that explicitly limits the job's scope and prohibits claiming full erasure.
+- Added initial Vercel/Neon/SMTP/push/domain processor inventory. DPA execution, subprocessors, global support access, backups, international-transfer safeguards and vendor data deletion remain unverified.
+- This job does **not** delete TenantBusinessProfile metadata, other Host/vehicle docs, redress cases, audit logs, notifications, database backups or third-party copies. Those require separate schedules and controls.
+- No retention period was invented. Unscheduled records are not deleted.
+- Production Host evidence and public redress flags were changed to false for Production only; same existing main commit is being redeployed so the pauses take effect. Preview/Development and the other Marketplace flags were not changed.
+- No Production schema migration, merge of PR #90, actual Blob document upload or backup erasure test was performed.

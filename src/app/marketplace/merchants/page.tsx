@@ -57,7 +57,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
           vehicle: { select: { status: true } },
         },
       },
-      tenant: { select: { status: true, businessProfile: { select: { status: true } } } },
+      tenant: { select: { status: true, businessProfile: { select: { status: true, documents: { where: { documentType: "BUSINESS_REGISTRATION", status: "APPROVED" }, select: { documentType: true, status: true } } } } } },
     },
   }) : [];
 
@@ -81,7 +81,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
       hostStatus: profile.status,
       vehicleStatus: listing.vehicle.status,
       tenantStatus: profile.tenant.status,
-      tenantBusinessVerificationStatus: profile.tenant.businessProfile?.status || "NOT_SUBMITTED",
+      tenantBusinessProfile: profile.tenant.businessProfile ? { status: profile.tenant.businessProfile.status, documents: profile.tenant.businessProfile.documents } : null,
       host: {
         providerType: profile.providerType,
         legalName: profile.legalName,

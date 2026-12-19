@@ -1,5 +1,6 @@
 BEGIN;
 
+ALTER TYPE "MarketplaceEvidenceStatus" ADD VALUE 'DELETING';
 ALTER TYPE "MarketplaceEvidenceStatus" ADD VALUE 'DELETED';
 
 ALTER TABLE "TenantBusinessDocument"

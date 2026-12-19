@@ -182,3 +182,7 @@ export function isMarketplaceListingPublic(input: {
       documents: input.listingDocuments, approvedMediaCount: input.approvedMediaCount, now: input.now,
     }).length === 0;
 }
+
+export function isMarketplaceHostOnboardingEnabled(value: string | undefined = process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED) {
+  return value === "true";
+}

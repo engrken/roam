@@ -86,8 +86,8 @@ export default async function MarketplaceListingDetailPage({ params }: { params:
               <p>Overtime grace: {listing.vehicle.overtimeGraceMinutes} minutes</p>
             </div>
             <div className="mt-6 border-t border-slate-100 pt-5"><p className="text-xs text-slate-500">Vehicle host</p><p className="mt-1 font-semibold text-slate-900">{listing.hostProfile.displayName}</p><p className="mt-2 flex items-center gap-1 text-sm text-slate-600"><MapPin size={14}/>{[listing.hostProfile.city,listing.hostProfile.province].filter(Boolean).join(", ")}</p></div>
-            <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950"><b>Bookings are not open yet.</b><p className="mt-1">This listing is part of the ROAM discovery preview. Rental requests and payments will become available only after launch readiness is complete.</p></div>
-            {inquiriesEnabled ? <MarketplaceInquiryForm listingId={listing.id} vehicle={rentalVehicle}/> : <Link href="/early-access" className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-slate-800">Get renter launch updates</Link>}
+            <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950"><b>Bookings are not available yet.</b><p className="mt-1">This vehicle is published for discovery. Rental inquiries, booking confirmation, and payment options will be enabled only after their separate operational requirements are complete.</p></div>
+            {inquiriesEnabled ? <MarketplaceInquiryForm listingId={listing.id} vehicle={rentalVehicle}/> : <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">Renter inquiries are not enabled for this listing yet. Please check back when the Host&apos;s request workflow becomes available.</p>}
           </aside>
         </div>
       </div>

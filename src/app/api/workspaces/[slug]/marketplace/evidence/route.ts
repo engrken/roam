@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-ip";
 import { marketplaceDocumentUploadSchema, marketplaceMediaUploadSchema } from "@/lib/marketplace-host";
+import { getMarketplacePrivateBlobStoreId } from "@/lib/marketplace-private-blob";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -118,11 +119,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (issuedAt && expiresAt && expiresAt <= issuedAt) return NextResponse.json({ error: "Expiry date must be later than the issue date." }, { status: 400 });
   }
 
+  const privateStoreId = getMarketplacePrivateBlobStoreId();
+  if (!privateStoreId) {
+    return NextResponse.json({ error: "Private Marketplace evidence storage is not connected. Uploads are disabled until the dedicated private Blob store is connected." }, { status: 503 });
+  }
+
   const pathname = "marketplace/" + access.tenant.id + "/" + profile.id + "/" + randomUUID() + "/" + safeFileName(file.name);
   let storedPath: string | null = null;
   try {
     const blob = await put(pathname, bytes, {
       access: "private",
+      storeId: privateStoreId,
       addRandomSuffix: false,
       contentType: file.type,
     });
@@ -186,7 +193,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ document: record }, { status: 201 });
   } catch (error) {
     if (storedPath) {
-      try { await del(storedPath); } catch (cleanupError) { console.error("Marketplace evidence cleanup failed", cleanupError); }
+      try { await del(storedPath, { storeId: privateStoreId }); } catch (cleanupError) { console.error("Marketplace evidence cleanup failed", cleanupError); }
     }
     console.error("Private marketplace evidence upload failed", error);
     return NextResponse.json({ error: "Private evidence storage is unavailable or the upload could not be saved. No public file link was created." }, { status: 503 });

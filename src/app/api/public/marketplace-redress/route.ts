@@ -74,16 +74,26 @@ export async function POST(request: NextRequest) {
       return created;
     });
 
-    // Intake is durable even when SMTP is temporarily unavailable.
-    // Failed administrator alerts remain visible and retryable in the admin queue.
-    const alert = await deliverMarketplaceRedressAdminAlert(record.reference);
+    // The report is already committed. Alert failure must never make the
+    // reporter believe the report itself failed or invite a duplicate submission.
+    let adminAlertStatus: string = "PENDING";
+    try {
+      const alert = await deliverMarketplaceRedressAdminAlert(record.reference);
+      adminAlertStatus = alert.alertStatus || "FAILED";
+    } catch (alertError) {
+      console.error("Marketplace redress admin alert dispatch failed", {
+        reference: record.reference,
+        error: alertError,
+      });
+      adminAlertStatus = "FAILED";
+    }
     return NextResponse.json({
       report: {
         reference: record.reference,
         status: record.status,
         createdAt: record.createdAt,
         dueAt: record.dueAt,
-        adminAlertStatus: alert.alertStatus,
+        adminAlertStatus,
       },
       message: "Your report has been recorded. Keep the reference number and use it with your email address to check its status.",
     }, { status: 201 });

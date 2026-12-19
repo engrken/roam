@@ -125,6 +125,7 @@ enum MarketplaceEvidenceStatus {
   APPROVED
   REJECTED
   SUPERSEDED
+  DELETING
   DELETED
 }
 

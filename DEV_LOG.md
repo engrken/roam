@@ -77,7 +77,7 @@ Changes prepared on the feature branch:
 - Changed hasWorkspaceTier to resolve effective entitlement, including prior verified period state during a pending renewal.
 - Updated vehicle and branch creation/reactivation to use effective limits inside serialized transactions.
 - Updated team member additions, invitations, and invitation acceptance to reserve active member plus pending-invitation capacity inside tenant-scoped transactions.
-- Changed paid plan assignments to remain in manual_review until payment is verified; explicit plan changes and verified payment approval clear the legacy grandfather marker.
+- Ensured new/non-active paid assignments remain in manual_review until payment is verified; existing active paid periods retain their prior verified state when a platform administrator explicitly reassigns a plan. Any explicit plan reassignment/change and verified payment approval clear the legacy grandfather marker.
 - Added unit regression cases for paid period expiry, manual review, first-time pending payments, pending renewals, grandfathered exceptions, Free fallback, and unlimited paid limits.
 
 Files changed: prisma/schema.prisma; new migration; src/lib/plan-limits.ts; src/lib/tenant-access.ts; workspace vehicle, branch and team API routes; invitation acceptance; admin plan and subscription-payment routes; tests/plan-limits.test.mjs; docs/technical-roadmap.md; DEV_LOG.md.

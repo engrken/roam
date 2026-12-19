@@ -80,7 +80,7 @@ export default async function MarketplaceMerchantRegisterPage() {
 
         <section className="mt-6 rounded-xl border border-amber-300/30 bg-amber-300/5 p-4">
           <p className="text-sm font-semibold text-amber-100">This is not the published statutory merchant register.</p>
-          <p className="mt-1 text-xs leading-5 text-amber-100/80">Workspace scope and each entity's status as an online merchant remain UNASSESSED. Host leads are prospective contacts, not registered platform merchants. The field checklist is a data-completeness aid only and does not determine which documents or disclosures the law requires for an individual or business Host. Do not publish this page or its export.</p>
+          <p className="mt-1 text-xs leading-5 text-amber-100/80">Workspace scope and each entity&apos;s status as an online merchant remain UNASSESSED. Host leads are prospective contacts, not registered platform merchants. The field checklist is a data-completeness aid only and does not determine which documents or disclosures the law requires for an individual or business Host. Do not publish this page or its export.</p>
         </section>
 
         <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

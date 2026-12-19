@@ -17,6 +17,12 @@ ON CONFLICT ("tier") DO UPDATE SET
   "maxStaff" = EXCLUDED."maxStaff",
   "active" = true;
 
+-- Existing policy-v0 subscriptions (including the two audited legacy Enterprise tenants)
+-- are deliberately excluded from automatic conversion. Their historical dates and
+-- missing payment records are not sufficient grounds for an entitlement downgrade.
+-- FM-01 preserves them unchanged; any later disposition requires a separate,
+-- explicit, audited platform-administration decision.
+
 -- The current versioned trial is the legacy 14-day Starter trial.
 -- Stop the migration instead of silently converting an unexpected paid/custom trial.
 DO $$

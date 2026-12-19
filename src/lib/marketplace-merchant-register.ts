@@ -1,7 +1,7 @@
 export type MerchantRegisterEvidence = {
   documentType: string;
   status: string;
-  expiresAt: Date | string | null;
+  expiresAt?: Date | string | null;
 };
 
 export type MerchantRegisterWorkspace = {
@@ -71,7 +71,7 @@ function evidenceStatus(
   const matching = evidence.filter((item) => item.documentType === documentType);
   if (matching.some((item) => {
     if (item.status !== "APPROVED") return false;
-    if (item.expiresAt === null) return true;
+    if (item.expiresAt === null || item.expiresAt === undefined) return true;
     const expiry = item.expiresAt instanceof Date ? item.expiresAt : new Date(item.expiresAt);
     return Number.isFinite(expiry.getTime()) && expiry.getTime() > now.getTime();
   })) return "APPROVED";

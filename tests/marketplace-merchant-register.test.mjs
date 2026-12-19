@@ -85,5 +85,5 @@ test("expired approved evidence is not represented as current approval", () => {
 
 test("CSV export quotes values and neutralizes spreadsheet formula prefixes", () => {
   assert.equal(marketplaceMerchantRegisterCsvCell('normal, "quoted"'), '"normal, ""quoted"""');
-  assert.equal(marketplaceMerchantRegisterCsvCell("=HYPERLINK(\"https://bad.test\")"), '"'=HYPERLINK(""https://bad.test"")"');
+  assert.equal(marketplaceMerchantRegisterCsvCell('=HYPERLINK("https://bad.test")'), "\\"'=HYPERLINK(\\"\\"https://bad.test\\"\\")\\"");
 });

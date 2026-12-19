@@ -45,3 +45,23 @@ export function isTenantBusinessDocumentUploadAcknowledged(value: unknown) {
 export function isTenantBusinessVerificationStatus(value: unknown): value is "NOT_SUBMITTED" | "PENDING" | "NEEDS_INFORMATION" | "VERIFIED" {
   return ["NOT_SUBMITTED", "PENDING", "NEEDS_INFORMATION", "VERIFIED"].includes(String(value));
 }
+
+export type TenantBusinessRetentionCandidate = {
+  pathname?: string | null;
+  retentionDueAt?: Date | string | null;
+  legalHoldAt?: Date | string | null;
+  deletedAt?: Date | string | null;
+};
+
+export function isTenantBusinessEvidencePurgeDue(
+  candidate: TenantBusinessRetentionCandidate,
+  now = new Date(),
+) {
+  if (!candidate.pathname || candidate.deletedAt) return false;
+  if (!candidate.retentionDueAt || candidate.legalHoldAt) return false;
+  const due = candidate.retentionDueAt instanceof Date
+    ? candidate.retentionDueAt
+    : new Date(candidate.retentionDueAt);
+  return Number.isFinite(due.getTime()) && due.getTime() <= now.getTime();
+}
+

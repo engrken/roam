@@ -120,6 +120,30 @@ test("public listings require explicit launch enablement, approved current evide
   assert.equal(isMarketplaceListingPublic({ ...eligible, listingDocuments: [] }), false);
 });
 
+test("business Host listings require approved tenant business registration verification", () => {
+  const businessHost = {
+    ...verifiedHost,
+    providerType: "BUSINESS",
+    registrationType: "DTI",
+    registrationNumber: "DTI-123",
+    documents: [
+      approved("BUSINESS_REGISTRATION"),
+      approved("BIR_CERTIFICATE"),
+      approved("AUTHORIZED_REPRESENTATIVE_AUTHORITY"),
+      approved("INDIVIDUAL_GOVERNMENT_ID"),
+    ],
+  };
+  const eligibleBusiness = {
+    publicEnabled: true, isPublished: true, listingStatus: "PREQUALIFIED",
+    hostStatus: "PREQUALIFIED", vehicleStatus: "AVAILABLE", tenantStatus: "ACTIVE",
+    tenantBusinessVerificationStatus: "VERIFIED",
+    host: businessHost, listingDocuments: verifiedListingDocuments, approvedMediaCount: 1, now,
+  };
+  assert.equal(isMarketplaceListingPublic(eligibleBusiness), true);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessVerificationStatus: "PENDING" }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessVerificationStatus: null }), false);
+});
+
 test("Host verification requires identity consent and approved current Host evidence", () => {
   assert.deepEqual(marketplaceHostVerificationIssues(verifiedHost), []);
   assert.ok(marketplaceHostVerificationIssues({ ...verifiedHost, identityDocumentConsentAt: null }).includes("IDENTITY_DOCUMENT_CONSENT_REQUIRED"));

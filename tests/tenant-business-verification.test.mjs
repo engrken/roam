@@ -5,6 +5,7 @@ import {
   isTenantBusinessDocumentUploadAcknowledged,
   TENANT_BUSINESS_DOCUMENT_UPLOAD_ACKNOWLEDGEMENT_VERSION,
   tenantBusinessProfileSchema,
+  isTenantBusinessEvidencePurgeDue,
 } from "../src/lib/tenant-business-verification.ts";
 
 const profile = {
@@ -42,3 +43,15 @@ test("business document upload acknowledgement requires the exact current versio
   assert.equal(isTenantBusinessDocumentUploadAcknowledged("true"), false);
   assert.equal(isTenantBusinessDocumentUploadAcknowledged(undefined), false);
 });
+
+test("evidence retention purge runs only when a private file has an explicit due date and no legal hold", () => {
+  const now = new Date("2026-12-19T12:00:00.000Z");
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf", retentionDueAt: "2026-12-19T11:59:00.000Z" }, now), true);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf", retentionDueAt: "2026-12-20T00:00:00.000Z" }, now), false);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf" }, now), false);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf", retentionDueAt: "2026-12-18T00:00:00.000Z", legalHoldAt: now }, now), false);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: null, retentionDueAt: "2026-12-18T00:00:00.000Z" }, now), false);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf", retentionDueAt: "2026-12-18T00:00:00.000Z", deletedAt: now }, now), false);
+  assert.equal(isTenantBusinessEvidencePurgeDue({ pathname: "private/file.pdf", retentionDueAt: "invalid" }, now), false);
+});
+

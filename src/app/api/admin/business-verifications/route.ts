@@ -87,6 +87,12 @@ export async function PATCH(request: NextRequest) {
       if (document.status === "SUPERSEDED") throw new Error("TENANT_BUSINESS_DOCUMENT_SUPERSEDED");
       if (document.status !== "PENDING") throw new Error("TENANT_BUSINESS_DOCUMENT_ALREADY_REVIEWED");
 
+      const claimed = await tx.tenantBusinessDocument.updateMany({
+        where: { id, status: "PENDING" },
+        data: { status, reviewNotes: reviewNotes || null, reviewedAt: new Date(), reviewedByUserId: admin.id },
+      });
+      if (claimed.count !== 1) throw new Error("TENANT_BUSINESS_DOCUMENT_ALREADY_REVIEWED");
+
       if (status === "APPROVED") {
         await tx.tenantBusinessDocument.updateMany({
           where: {
@@ -103,9 +109,8 @@ export async function PATCH(request: NextRequest) {
         });
       }
 
-      const updated = await tx.tenantBusinessDocument.update({
+      const updated = await tx.tenantBusinessDocument.findUniqueOrThrow({
         where: { id },
-        data: { status, reviewNotes: reviewNotes || null, reviewedAt: new Date(), reviewedByUserId: admin.id },
         select: { id: true, tenantId: true, businessProfileId: true, documentType: true, status: true },
       });
 

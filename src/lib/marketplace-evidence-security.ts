@@ -24,6 +24,8 @@ export type MarketplaceMalwareScanResult = {
   verdict: "CLEAN";
   scanId: string | null;
   sha256: string;
+  scannerEngine: string;
+  signatureVersion: string;
 };
 
 export type MarketplaceMalwareScanErrorCode =
@@ -223,7 +225,7 @@ export async function scanMarketplaceEvidence(
     );
   }
 
-  const result = payload as { verdict?: unknown; scanId?: unknown };
+  const result = payload as { verdict?: unknown; scanId?: unknown; scanCompleted?: unknown; scannerEngine?: unknown; signatureVersion?: unknown; sha256?: unknown };
   const scanId = typeof result.scanId === "string" ? result.scanId.slice(0, 128) : null;
   if (result.verdict === "infected") {
     throw new MarketplaceMalwareScanError(
@@ -232,7 +234,10 @@ export async function scanMarketplaceEvidence(
       scanId,
     );
   }
-  if (result.verdict !== "clean") {
+  if (result.verdict !== "clean" || result.scanCompleted !== true
+    || typeof result.scannerEngine !== "string" || !result.scannerEngine.trim()
+    || typeof result.signatureVersion !== "string" || !result.signatureVersion.trim()
+    || result.sha256 !== sha256) {
     throw new MarketplaceMalwareScanError(
       "SCANNER_INVALID_RESPONSE",
       "The private Marketplace malware scanner did not return a clean verdict.",
@@ -240,5 +245,9 @@ export async function scanMarketplaceEvidence(
     );
   }
 
-  return { verdict: "CLEAN", scanId, sha256 };
+  return {
+    verdict: "CLEAN", scanId, sha256,
+    scannerEngine: result.scannerEngine.slice(0, 80),
+    signatureVersion: result.signatureVersion.slice(0, 80),
+  };
 }

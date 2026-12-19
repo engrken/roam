@@ -41,7 +41,7 @@ export default async function MarketplaceMerchantRegisterPage() {
             entityType: true, legalName: true, tradingName: true,
             registrationAuthority: true, registrationNumber: true,
             registeredAddress: true, status: true,
-            documents: { select: { documentType: true, status: true, expiresAt: true } },
+            documents: { select: { documentType: true, status: true } },
           },
         },
         marketplaceHostProfile: {

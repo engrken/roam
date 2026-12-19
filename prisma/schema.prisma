@@ -107,6 +107,26 @@ enum MarketplaceHostEmailStatus {
   FAILED
 }
 
+enum MarketplaceVerificationDocumentType {
+  INDIVIDUAL_GOVERNMENT_ID
+  BUSINESS_REGISTRATION
+  BIR_CERTIFICATE
+  AUTHORIZED_REPRESENTATIVE_AUTHORITY
+  VEHICLE_OWNERSHIP_OR_AUTHORITY
+  LTO_CERTIFICATE_OF_REGISTRATION
+  LTO_OFFICIAL_RECEIPT
+  RENTAL_INSURANCE
+  LOCAL_PERMIT
+  OTHER
+}
+
+enum MarketplaceEvidenceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUPERSEDED
+}
+
 model Tenant {
   id           String       @id @default(cuid())
   name         String
@@ -143,6 +163,8 @@ model Tenant {
   subscriptionPaymentSubmissions SubscriptionPaymentSubmission[]
   marketplaceHostProfile MarketplaceHostProfile?
   marketplaceListings MarketplaceListing[]
+  marketplaceVerificationDocuments MarketplaceVerificationDocument[]
+  marketplaceListingMedia MarketplaceListingMedia[]
   marketplaceRentalQuotes MarketplaceRentalQuote[]
   marketplaceHostNotifications MarketplaceHostNotification[]
   appNotifications AppNotification[]
@@ -783,6 +805,10 @@ model MarketplaceHostProfile {
   phone         String?
   city          String
   province      String?
+  legalName     String?
+  registeredAddress String? @db.Text
+  registrationType String?
+  registrationNumber String?
   status        MarketplaceHostStatus @default(DRAFT)
   submittedAt   DateTime?
   reviewedAt    DateTime?
@@ -792,6 +818,7 @@ model MarketplaceHostProfile {
   updatedAt     DateTime             @updatedAt
   tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   listings      MarketplaceListing[]
+  verificationDocuments MarketplaceVerificationDocument[]
   @@unique([id, tenantId])
   @@index([status, submittedAt])
 }
@@ -816,6 +843,8 @@ model MarketplaceListing {
   vehicle       Vehicle                  @relation(fields: [vehicleId, tenantId], references: [id, tenantId], onDelete: Cascade)
   availabilityBlocks MarketplaceAvailabilityBlock[]
   bookingInquiries MarketplaceBookingInquiry[]
+  verificationDocuments MarketplaceVerificationDocument[]
+  media MarketplaceListingMedia[]
   @@unique([vehicleId, tenantId])
   @@unique([id, tenantId])
   @@index([tenantId, status, createdAt])
@@ -873,6 +902,56 @@ model MarketplaceBookingInquiry {
   @@index([tenantId, status, createdAt])
   @@index([listingId, startAt, endAt])
   @@index([listingId, requesterEmail, createdAt])
+}
+
+model MarketplaceVerificationDocument {
+  id             String                           @id @default(cuid())
+  tenantId       String
+  hostProfileId  String
+  listingId      String?
+  documentType   MarketplaceVerificationDocumentType
+  pathname       String                           @unique
+  fileName       String
+  contentType    String
+  size           Int
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+  status         MarketplaceEvidenceStatus        @default(PENDING)
+  reviewNotes    String?                          @db.Text
+  reviewedAt     DateTime?
+  reviewedByUserId String?
+  uploadedByUserId String
+  createdAt      DateTime                         @default(now())
+  updatedAt      DateTime                         @updatedAt
+  tenant         Tenant                           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  hostProfile    MarketplaceHostProfile           @relation(fields: [hostProfileId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  listing        MarketplaceListing?              @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  @@index([tenantId, hostProfileId, documentType, status])
+  @@index([tenantId, listingId, documentType, status])
+  @@index([status, expiresAt])
+}
+
+model MarketplaceListingMedia {
+  id             String                    @id @default(cuid())
+  tenantId       String
+  listingId      String
+  pathname       String                    @unique
+  fileName       String
+  contentType    String
+  size           Int
+  altText        String?                   @db.VarChar(250)
+  displayOrder   Int                       @default(0)
+  status         MarketplaceEvidenceStatus @default(PENDING)
+  reviewNotes    String?                   @db.Text
+  reviewedAt     DateTime?
+  reviewedByUserId String?
+  uploadedByUserId String
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  tenant         Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  listing        MarketplaceListing       @relation(fields: [listingId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  @@index([tenantId, listingId, status, displayOrder])
+  @@index([status, createdAt])
 }
 
 model MarketplaceHostNotification {

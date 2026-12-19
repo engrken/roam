@@ -85,6 +85,7 @@ export async function PATCH(request: NextRequest) {
       });
       if (!document) throw new Error("TENANT_BUSINESS_DOCUMENT_NOT_FOUND");
       if (document.status === "SUPERSEDED") throw new Error("TENANT_BUSINESS_DOCUMENT_SUPERSEDED");
+      if (document.status !== "PENDING") throw new Error("TENANT_BUSINESS_DOCUMENT_ALREADY_REVIEWED");
 
       if (status === "APPROVED") {
         await tx.tenantBusinessDocument.updateMany({
@@ -170,6 +171,7 @@ export async function PATCH(request: NextRequest) {
     const code = error instanceof Error ? error.message : "";
     if (code === "TENANT_BUSINESS_DOCUMENT_NOT_FOUND") return NextResponse.json({ error: "Business document not found." }, { status: 404 });
     if (code === "TENANT_BUSINESS_DOCUMENT_SUPERSEDED") return NextResponse.json({ error: "This document was replaced by a newer upload." }, { status: 409 });
+    if (code === "TENANT_BUSINESS_DOCUMENT_ALREADY_REVIEWED") return NextResponse.json({ error: "This document has already been reviewed. Ask the business to submit a new document for another review." }, { status: 409 });
     console.error("Tenant business verification review failed.");
     return NextResponse.json({ error: "Unable to update the business verification review." }, { status: 500 });
   }

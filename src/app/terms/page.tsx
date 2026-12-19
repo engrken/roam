@@ -15,7 +15,7 @@ export default function TermsPage() {
     <article className="legal-content">
       <div className="eyebrow">GENERAL PLATFORM TERMS</div>
       <h1>Terms &amp; Conditions</h1>
-      <p className="legal-updated">Effective date: November 21, 2026 · Last updated: November 21, 2026</p>
+      <p className="legal-updated">Effective date: November 21, 2026 · Last updated: December 19, 2026</p>
       <div className="legal-notice">
         These general terms cover ROAM&apos;s rental-management software, website and marketplace features. Public Host registration forms are not bookings or public vehicle listings. Workspace Host profiles and vehicle drafts are private preliminary-review records only. Any live marketplace transaction, additional host onboarding requirement, payment or rental may be subject to separate terms displayed before you proceed. Operator details that must be completed before public launch: [INSERT FULL LEGAL NAME OF ROAM OPERATOR], [INSERT BUSINESS ADDRESS] and [INSERT WORKING SUPPORT CONTACT]. This general draft requires review by qualified Philippine counsel against the final service model.
       </div>

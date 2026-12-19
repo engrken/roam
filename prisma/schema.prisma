@@ -811,6 +811,7 @@ model MarketplaceHostProfile {
   registrationNumber String?
   identityDocumentConsentAt DateTime?
   identityDocumentConsentVersion String?
+  identityDocumentConsentByUserId String?
   status        MarketplaceHostStatus @default(DRAFT)
   submittedAt   DateTime?
   reviewedAt    DateTime?

@@ -4,10 +4,14 @@ import { sendMarketplaceRedressAdminAlert } from "@/lib/email";
 export async function deliverMarketplaceRedressAdminAlert(reference: string) {
   const record = await prisma.marketplaceRedressCase.findUnique({
     where: { reference },
-    select: { id: true, reference: true, category: true, priority: true, adminAlertStatus: true },
+    select: { id: true, reference: true, category: true, priority: true, adminAlertStatus: true, updatedAt: true },
   });
   if (!record) return { found: false as const, alertStatus: null };
-  if (record.adminAlertStatus === "SENT" || record.adminAlertStatus === "SENDING") {
+  if (record.adminAlertStatus === "SENT") {
+    return { found: true as const, alertStatus: record.adminAlertStatus };
+  }
+  const staleBefore = new Date(Date.now() - 5 * 60 * 1000);
+  if (record.adminAlertStatus === "SENDING" && record.updatedAt >= staleBefore) {
     return { found: true as const, alertStatus: record.adminAlertStatus };
   }
 
@@ -24,7 +28,13 @@ export async function deliverMarketplaceRedressAdminAlert(reference: string) {
   }
 
   const claim = await prisma.marketplaceRedressCase.updateMany({
-    where: { id: record.id, adminAlertStatus: { in: ["PENDING", "FAILED"] } },
+    where: {
+      id: record.id,
+      OR: [
+        { adminAlertStatus: { in: ["PENDING", "FAILED"] } },
+        { adminAlertStatus: "SENDING", updatedAt: { lt: staleBefore } },
+      ],
+    },
     data: {
       adminAlertStatus: "SENDING",
       adminAlertAttempts: { increment: 1 },

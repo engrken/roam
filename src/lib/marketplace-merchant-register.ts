@@ -108,9 +108,11 @@ export function summarizeMarketplaceMerchantWorkspace(
     : providerType === "INDIVIDUAL"
       ? "INDIVIDUAL_GOVERNMENT_ID"
       : "";
-  const registrationEvidenceStatus = registrationDocumentType
-    ? evidenceStatus(documents, registrationDocumentType, now)
-    : "NOT_RECORDED";
+  const registrationEvidenceStatus = providerType === "BUSINESS"
+    ? business ? evidenceStatus(businessDocuments, "BUSINESS_REGISTRATION", now) : "NOT_RECORDED"
+    : providerType === "INDIVIDUAL"
+      ? evidenceStatus(hostDocuments, "INDIVIDUAL_GOVERNMENT_ID", now)
+      : "NOT_RECORDED";
   const birEvidenceStatus = evidenceStatus(documents, "BIR_CERTIFICATE", now);
   const row: MarketplaceMerchantRegisterRow = {
     tenantId: tenant.id,
@@ -136,16 +138,20 @@ export function summarizeMarketplaceMerchantWorkspace(
     createdAt: tenant.createdAt,
   };
 
-  if (!profile) row.dataGaps.push("Host profile not created");
-  if (!business && providerType === "BUSINESS") row.dataGaps.push("Tenant-level business verification record not submitted");
-  if (!row.legalNameRecorded) row.dataGaps.push("Legal name not recorded");
-  if (!row.addressRecorded) row.dataGaps.push("Registered address not recorded");
-  if (!row.emailOnFile) row.dataGaps.push("Contact email not recorded");
-  if (!row.phoneOnFile) row.dataGaps.push("Contact phone not recorded");
-  if (!row.registrationDetailsRecorded) row.dataGaps.push("Registration details not recorded");
-  if (row.registrationEvidenceStatus !== "APPROVED") row.dataGaps.push("Registration/identity evidence not currently approved");
-  if (providerType === "BUSINESS" && row.birEvidenceStatus !== "APPROVED") row.dataGaps.push("BIR evidence not currently approved");
-  if (providerType === "INDIVIDUAL" && !row.identityConsentRecorded) row.dataGaps.push("Identity-document consent not recorded");
+  if (!profile && !business) {
+    row.dataGaps.push("Host profile not created");
+  } else {
+    if (!profile) row.dataGaps.push("Host profile not created");
+    if (!business && providerType === "BUSINESS") row.dataGaps.push("Tenant-level business verification record not submitted");
+    if (!row.legalNameRecorded) row.dataGaps.push("Legal name not recorded");
+    if (!row.addressRecorded) row.dataGaps.push("Registered address not recorded");
+    if (!row.emailOnFile) row.dataGaps.push("Contact email not recorded");
+    if (!row.phoneOnFile) row.dataGaps.push("Contact phone not recorded");
+    if (!row.registrationDetailsRecorded) row.dataGaps.push("Registration details not recorded");
+    if (row.registrationEvidenceStatus !== "APPROVED") row.dataGaps.push("Registration/identity evidence not currently approved");
+    if (providerType === "BUSINESS" && row.birEvidenceStatus !== "APPROVED") row.dataGaps.push("BIR evidence not currently approved");
+    if (providerType === "INDIVIDUAL" && !row.identityConsentRecorded) row.dataGaps.push("Identity-document consent not recorded");
+  }
 
   return row;
 }

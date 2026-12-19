@@ -23,10 +23,17 @@ ROAM rejects redirects, non-2xx responses, invalid/oversized responses and timeo
 Return HTTP 200 with JSON:
 
 ```json
-{ "verdict": "clean", "scanId": "opaque-reference" }
+{
+  "verdict": "clean",
+  "scanId": "opaque-reference",
+  "scanCompleted": true,
+  "scannerEngine": "ClamAV",
+  "signatureVersion": "daily-2026-12-19",
+  "sha256": "<exact X-Content-SHA256 request value>"
+}
 ```
 
-Allowed verdict values are `clean`, `infected`, and `unknown`. Only `clean` is accepted. An `infected` file is rejected with HTTP 422. `unknown`, scanner outage, timeout, service errors or malformed response are fail-closed and must never write to Blob storage.
+Allowed verdict values are `clean`, `infected`, and `unknown`. Only `clean` is accepted, and ROAM also requires `scanCompleted: true`, non-empty scanner engine/signature version fields, and a SHA-256 value matching the exact upload bytes sent. An `infected` file is rejected with HTTP 422. `unknown`, scanner outage, timeout, service errors or malformed response are fail-closed and must never write to Blob storage.
 
 The scanner must:
 - run an up-to-date malware engine and signatures (for example, a managed ClamAV deployment or equivalent);

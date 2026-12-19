@@ -37,6 +37,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (writeBlock) return writeBlock;
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You cannot upload marketplace evidence." }, { status: 403 });
 
+  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+    return NextResponse.json({ error: "ROAM Host onboarding is temporarily paused while privacy, evidence-storage, and security requirements are completed." }, { status: 503 });
+  }
+
   const [userAllowed, ipAllowed] = await Promise.all([
     consumeRateLimit("marketplace-evidence-user", access.user.id, 20, 60 * 60 * 1000),
     consumeRateLimit("marketplace-evidence-ip", getClientIp(request.headers), 40, 60 * 60 * 1000),

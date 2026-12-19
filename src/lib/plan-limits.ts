@@ -58,7 +58,7 @@ export function hasVerifiedPaidEntitlement(
     periodEnd = pendingPayment.previousCurrentPeriodEnd ?? null;
   }
 
-  return status === "active" && (periodEnd === null || periodEnd.getTime() > now.getTime());
+  return status === "active" && periodEnd !== null && periodEnd.getTime() > now.getTime();
 }
 
 export function getEffectivePlanTier(

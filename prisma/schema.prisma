@@ -838,7 +838,7 @@ model TenantBusinessDocument {
   tenantId        String
   businessProfileId String
   documentType    TenantBusinessDocumentType
-  pathname        String                       @unique
+  pathname        String?                      @unique
   fileName        String
   contentType     String
   size            Int

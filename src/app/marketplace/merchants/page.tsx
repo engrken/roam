@@ -1,26 +1,35 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { marketplaceHostVerificationIssues } from "@/lib/marketplace-host";
+import { isMarketplaceListingPublic, marketplaceHostVerificationIssues } from "@/lib/marketplace-host";
 import MarketplacePublicShell from "@/components/marketplace-public-shell";
 
 export const metadata: Metadata = {
   title: "Online merchant directory | ROAM Marketplace",
-  description: "Directory of ROAM Marketplace Hosts whose submitted merchant information and current evidence have passed the platform review workflow.",
+  description: "Public information and secure Marketplace contact routes for eligible ROAM Hosts.",
 };
 export const dynamic = "force-dynamic";
 
 export default async function MarketplaceMerchantDirectoryPage() {
-  const directoryEnabled = process.env.ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED === "true";
+  const directoryFlag = process.env.ROAM_MARKETPLACE_MERCHANT_DIRECTORY_ENABLED === "true";
+  const marketplacePublicEnabled = process.env.ROAM_MARKETPLACE_PUBLIC_ENABLED === "true";
+  const inquiriesEnabled = process.env.ROAM_MARKETPLACE_INQUIRIES_ENABLED === "true";
+  // Section 32(c) allows an e-marketplace to facilitate merchant-consumer
+  // communication instead of publishing merchants' direct contact details.
+  // Do not expose the directory until the public listing and inquiry path are
+  // both live; the directory flag alone is not sufficient.
+  const directoryAvailable = directoryFlag && marketplacePublicEnabled && inquiriesEnabled;
   const now = new Date();
-  const profiles = directoryEnabled ? await prisma.marketplaceHostProfile.findMany({
+
+  const profiles = directoryAvailable ? await prisma.marketplaceHostProfile.findMany({
     where: {
       status: "PREQUALIFIED",
-      tenant: { is: { status: "ACTIVE" } },
+      tenant: { is: { status: { in: ["ACTIVE", "TRIAL"] } } },
     },
     orderBy: [{ legalName: "asc" }, { createdAt: "asc" }],
     select: {
       id: true,
+      status: true,
       providerType: true,
       displayName: true,
       legalName: true,
@@ -32,11 +41,28 @@ export default async function MarketplaceMerchantDirectoryPage() {
         where: { listingId: null },
         select: { documentType: true, status: true, expiresAt: true },
       },
+      listings: {
+        where: { isPublished: true, status: "PREQUALIFIED" },
+        select: {
+          id: true,
+          isPublished: true,
+          status: true,
+          verificationDocuments: {
+            select: { documentType: true, status: true, expiresAt: true },
+          },
+          media: {
+            where: { status: "APPROVED" },
+            select: { id: true },
+          },
+          vehicle: { select: { status: true } },
+        },
+      },
+      tenant: { select: { status: true } },
     },
   }) : [];
 
-  const merchants = profiles.filter(profile => (
-    marketplaceHostVerificationIssues({
+  const merchants = profiles.flatMap(profile => {
+    const hostIssues = marketplaceHostVerificationIssues({
       providerType: profile.providerType,
       legalName: profile.legalName,
       registeredAddress: profile.registeredAddress,
@@ -45,8 +71,33 @@ export default async function MarketplaceMerchantDirectoryPage() {
       identityDocumentConsentAt: profile.identityDocumentConsentAt,
       documents: profile.verificationDocuments,
       now,
-    }).length === 0
-  ));
+    });
+    if (hostIssues.length > 0) return [];
+
+    const contactListing = profile.listings.find(listing => isMarketplaceListingPublic({
+      publicEnabled: true,
+      isPublished: listing.isPublished,
+      listingStatus: listing.status,
+      hostStatus: profile.status,
+      vehicleStatus: listing.vehicle.status,
+      tenantStatus: profile.tenant.status,
+      host: {
+        providerType: profile.providerType,
+        legalName: profile.legalName,
+        registeredAddress: profile.registeredAddress,
+        registrationType: profile.registrationType,
+        registrationNumber: profile.registrationNumber,
+        identityDocumentConsentAt: profile.identityDocumentConsentAt,
+        documents: profile.verificationDocuments,
+      },
+      listingDocuments: listing.verificationDocuments,
+      approvedMediaCount: listing.media.length,
+      now,
+    }));
+    // A record without a live, eligible listing has no working platform
+    // contact channel and must not be represented as a contactable merchant.
+    return contactListing ? [{ ...profile, contactListingId: contactListing.id }] : [];
+  });
 
   return (
     <MarketplacePublicShell>
@@ -55,20 +106,24 @@ export default async function MarketplaceMerchantDirectoryPage() {
           <p className="text-xs font-bold tracking-[.2em] text-cyan-300">ROAM MARKETPLACE TRANSPARENCY</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Online merchant directory</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">
-            This directory is intended to show the public merchant information for Hosts whose required registration evidence has passed ROAM&apos;s current review checks.
+            Merchant information for Hosts with an eligible public listing. Consumers can contact a Host through the listing inquiry form; personal email addresses, phone numbers and private evidence files are not published here.
           </p>
         </div>
       </section>
       <section className="bg-slate-50 px-5 py-10 sm:px-8 sm:py-14">
         <div className="mx-auto max-w-5xl">
-          {!directoryEnabled ? (
+          {!directoryAvailable ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm leading-7 text-amber-950">
               <h2 className="font-bold">Public directory publication is not enabled.</h2>
-              <p className="mt-2">ROAM is preparing this directory while the required merchant-disclosure, privacy, and contact-method review is completed. No private Host information is exposed while this setting is off.</p>
+              <p className="mt-2">
+                Publication requires separate approval of the directory, public listing and secure Host inquiry features. No Host information is exposed until all three controls are enabled.
+              </p>
             </div>
           ) : merchants.length ? (
             <div className="space-y-4">
-              <p className="text-sm text-slate-600">{merchants.length} merchant record(s) currently meet the platform&apos;s evidence and account-status checks.</p>
+              <p className="text-sm text-slate-600">
+                {merchants.length} merchant record(s) currently meet the platform&apos;s evidence, account-status and contact-route checks. This technical list is not yet a reconciled register of every merchant covered by the ITA; that reconciliation remains a launch requirement.
+              </p>
               {merchants.map(merchant => (
                 <article key={merchant.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -90,6 +145,11 @@ export default async function MarketplaceMerchantDirectoryPage() {
                       <p className="mt-1 text-xs text-slate-500">BIR Certificate of Registration: approved evidence on file.</p>
                     </div>
                   </dl>
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <Link href={"/marketplace/" + encodeURIComponent(merchant.contactListingId)} className="inline-flex rounded-lg bg-cyan-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700">
+                      View listing and contact Host
+                    </Link>
+                  </div>
                   <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
                     ROAM&apos;s review reflects the documents and information submitted through this platform. It is not a government certification, legal opinion, LTO validation, insurance confirmation, or guarantee of rental performance.
                   </p>
@@ -99,7 +159,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
               <h2 className="font-semibold text-slate-900">No merchant records are currently eligible for publication.</h2>
-              <p className="mt-2 text-sm text-slate-600">Only Hosts with current approved evidence and an active workspace can appear in this directory.</p>
+              <p className="mt-2 text-sm text-slate-600">Only Hosts with current approved evidence, an active workspace and a live public listing with a working inquiry path can appear in this directory.</p>
             </div>
           )}
           <div className="mt-8 flex flex-wrap gap-4 text-sm">

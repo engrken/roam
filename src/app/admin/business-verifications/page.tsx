@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Building2, CheckCircle2, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
+import { ArrowLeft, Building2, CheckCircle2, RefreshCw, Search, XCircle } from "lucide-react";
 
 type Document = {
   id: string; documentType: string; fileName: string; contentType: string; size: number;

@@ -24,6 +24,7 @@ export default function BusinessSettingsPage() {
   const [notice, setNotice] = useState("");
   const [businessProfile, setBusinessProfile] = useState<BusinessProfile | null>(null);
   const [businessCanManage, setBusinessCanManage] = useState(false);
+  const [businessVerificationEnabled, setBusinessVerificationEnabled] = useState(false);
   const [businessDetails, setBusinessDetails] = useState({
     legalName: "", tradingName: "", entityType: "SOLE_PROPRIETORSHIP",
     registrationAuthority: "DTI", registrationNumber: "", registeredAddress: "",
@@ -55,6 +56,7 @@ export default function BusinessSettingsPage() {
           const profile = body.profile as BusinessProfile | null;
           setBusinessProfile(profile);
           setBusinessCanManage(body.canManage === true);
+          setBusinessVerificationEnabled(body.businessVerificationEnabled === true);
           if (profile) setBusinessDetails({
             legalName: profile.legalName || "",
             tradingName: profile.tradingName || "",
@@ -160,7 +162,7 @@ export default function BusinessSettingsPage() {
         </div>
         {businessProfile?.documents?.length ? <div className="mt-4 space-y-2">{businessProfile.documents.map(document => <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm"><div><p className="font-medium">{document.fileName || document.documentType.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-slate-500">{document.status.replaceAll("_", " ")} · {new Date(document.createdAt).toLocaleDateString("en-PH")}{document.deletedAt ? " · File deleted under retention schedule" : ""}{document.reviewNotes ? " · " + document.reviewNotes : ""}</p></div>{businessCanManage && document.status !== "DELETED" && !document.deletedAt && <a className="text-xs font-semibold text-cyan-800 underline" href={"/api/workspaces/" + encodeURIComponent(slug) + "/business-verification/documents/" + encodeURIComponent(document.id)}>Download privately</a>}</div>)}</div> : null}
         {businessNotice && <p className="mt-4 text-sm text-slate-700" role="status">{businessNotice}</p>}
-        {businessCanManage ? <form onSubmit={submitBusinessVerification} className="mt-5 grid gap-3 md:grid-cols-2">
+        {businessCanManage && businessVerificationEnabled ? <form onSubmit={submitBusinessVerification} className="mt-5 grid gap-3 md:grid-cols-2">
           <label className="grid gap-1 text-sm">Registered legal business name<input required minLength={2} maxLength={180} className="roam-input" value={businessDetails.legalName} onChange={e => setBusinessDetails({ ...businessDetails, legalName: e.target.value })}/></label>
           <label className="grid gap-1 text-sm">Trading name (optional)<input maxLength={120} className="roam-input" value={businessDetails.tradingName} onChange={e => setBusinessDetails({ ...businessDetails, tradingName: e.target.value })}/></label>
           <label className="grid gap-1 text-sm">Business structure<select className="roam-input" value={businessDetails.entityType} onChange={e => setBusinessDetails({ ...businessDetails, entityType: e.target.value })}><option value="SOLE_PROPRIETORSHIP">Sole proprietorship</option><option value="CORPORATION">Corporation</option><option value="PARTNERSHIP">Partnership</option><option value="COOPERATIVE">Cooperative</option><option value="OTHER">Other</option></select></label>
@@ -171,7 +173,7 @@ export default function BusinessSettingsPage() {
           <label className="grid gap-1 text-sm">Supporting document (PDF/JPG/PNG/WebP, max 4 MB)<input required type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="roam-input" onChange={e => setBusinessDocument(e.target.files?.[0] || null)}/></label>
           <label className="flex items-start gap-2 text-xs leading-5 text-slate-600 md:col-span-2"><input required type="checkbox" className="mt-1" checked={businessDocumentAcknowledged} onChange={e => setBusinessDocumentAcknowledged(e.target.checked)}/><span>I am authorized to submit this file and have reviewed it. I understand ROAM does not automatically malware-scan uploaded documents.</span></label>
           <div className="md:col-span-2"><button className="roam-primary-button" disabled={businessUploading || !businessDocument}>{businessUploading ? "Submitting…" : "Submit business document for review"}</button></div>
-        </form> : <p className="mt-4 text-xs text-slate-500">Only workspace Owners and Admins can submit or replace business verification evidence.</p>}
+        </form> : businessCanManage ? <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">New business-registration uploads are temporarily paused while ROAM completes its privacy, retention and operational review. Existing submissions remain visible for authorized review.</p> : <p className="mt-4 text-xs text-slate-500">Only workspace Owners and Admins can submit or replace business verification evidence.</p>}
       </section>
     </main>
   </div>;

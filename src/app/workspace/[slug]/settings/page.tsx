@@ -11,7 +11,7 @@ type BusinessProfile = {
   id: string; entityType: string; legalName: string; tradingName: string | null;
   registrationAuthority: string; registrationNumber: string | null; registeredAddress: string | null;
   status: string; reviewNotes: string | null; reviewedAt: string | null;
-  documents: { id: string; documentType: string; fileName?: string; status: string; reviewNotes: string | null; createdAt: string }[];
+  documents: { id: string; documentType: string; fileName?: string; status: string; reviewNotes: string | null; deletedAt: string | null; createdAt: string }[];
 };
 
 export default function BusinessSettingsPage() {

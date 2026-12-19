@@ -164,6 +164,7 @@ export function isMarketplaceListingPublic(input: {
   hostStatus: string;
   vehicleStatus: string;
   tenantStatus: string;
+  tenantBusinessVerificationStatus?: string | null;
   host: {
     providerType: string;
     legalName?: string | null;
@@ -180,6 +181,7 @@ export function isMarketplaceListingPublic(input: {
   if (!input.publicEnabled || !input.isPublished || input.listingStatus !== "PREQUALIFIED"
     || input.hostStatus !== "PREQUALIFIED" || input.vehicleStatus !== "AVAILABLE"
     || !["ACTIVE", "TRIAL"].includes(input.tenantStatus)) return false;
+  if (input.host.providerType === "BUSINESS" && input.tenantBusinessVerificationStatus !== "VERIFIED") return false;
   return marketplaceHostVerificationIssues({
     ...input.host, documents: input.host.documents, now: input.now,
   }).length === 0

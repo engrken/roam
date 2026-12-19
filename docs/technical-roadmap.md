@@ -20,7 +20,7 @@ The two surfaces have separate commercial boundaries. Workspace subscriptions ar
 
 Existing implementation includes multi-tenant workspaces; Owner/Admin/Manager/Staff roles; fleet, branch, customer and booking management; flexible rental pricing; public customer booking pages; private payment proof submission and manual verification; financial analytics; maintenance and service records; Host interest capture; private Host/listing drafts; preliminary admin review; marketplace inquiries, availability blocks, quotation snapshots, and notification/audit foundations.
 
-The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
+The marketplace public discovery and renter-inquiry flags remain disabled until their respective launch gates are approved. The former public renter early-access form has been retired, its route redirects to the Marketplace, and the public lead API now accepts Host registrations only. Previously submitted renter-interest records are preserved for authorized administration and remain subject to the Privacy Policy. Preliminary Host screening is not a legal, identity, vehicle ownership, registration, safety, insurance, or roadworthiness certification.
 
 ## Subscription and entitlement policy
 
@@ -191,9 +191,9 @@ The permanent Free workspace foundation is present on `main` and deployed to pro
 
 The live Plan catalog is authoritative. The production values observed during the December 19 audit are Free (1 vehicle / 1 branch / 1 member), Starter (3 / 1 / 2 at ₱99/month), Pro (20 / 3 / 5 at ₱499/month), Business (50 / 5 / 10 at ₱999/month), and custom Enterprise. Do not overwrite these administrator-managed paid-plan values with repository fallbacks.
 
-## Immediate milestone: FM-02 — Entitlement Enforcement and Subscription-State Integrity
+## Completed milestone: FM-02 — Entitlement Enforcement and Subscription-State Integrity
 
-Make all premium feature gates and capacity checks depend on an effective, verified entitlement rather than the subscription tier label alone. Preserve the two explicitly grandfathered legacy Enterprise records without granting paid access to newly assigned `manual_review`, first-time `payment_pending`, canceled, or expired subscriptions. Preserve an already-verified paid period while a renewal payment is pending, but only for its previously verified unexpired period. Apply centralized effective limits to vehicles, branches, workspace members, and invitation acceptance; make member/invitation capacity checks concurrency-safe. Add regression tests and an additive migration marker for the two audited legacy exceptions. Do not include marketplace publication, transactional marketplace booking, a payment gateway, or automatic billing in FM-02.
+FM-02 is complete and deployed. Premium feature gates and capacity checks now depend on effective verified entitlements; paid access requires an eligible active subscription and unexpired paid period, with the two approved legacy Enterprise exceptions preserved. Previously verified unexpired access is retained during a pending renewal only where the prior paid state is confirmed. Effective limits apply to vehicles, branches, workspace members, and invitation acceptance, with concurrency-safe member and invitation checks. Stable API error codes and regression tests are in place. Marketplace publication, transactional marketplace booking, payment gateway integration, and automatic billing were not part of FM-02.
 
 ### Legacy Enterprise disposition for FM-01
 
@@ -212,6 +212,6 @@ Team member creation, invitation acceptance, role changes, invitation revocation
 
 GitHub Actions code verification passed on final code head `db962103ab76da61cd1a53cf50b7f9e5bb2dafcc` (run `50438046010`): Prisma validation/client generation, typecheck, lint, unit tests, and production build.
 
-The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal. A branch-scoped Prisma CLI workflow has been added; the existing `pr81-prisma-cli-runner-20261219` branch is a valid pre-FM-01 baseline, with FM-01 and FM-02 as its only expected pending migrations. The first workflow run stopped at endpoint validation because repository secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is not configured; checkout and all migration steps were skipped, so no database write occurred. Configure that secret with the direct (non-pooled) URL for the isolated runner, then rerun the workflow. Do not use production credentials.
+The additive FM-02 SQL migration passed a direct isolated Neon SQL rehearsal and was subsequently applied to production in one transaction after a read-only preflight confirmed the exact two approved legacy records and no existing marker column or ledger entry. The production Prisma migration ledger contains one successful row with the migration checksum; verification confirms the marker column and exactly two grandfathered subscriptions (one `trialing`, one `manual_review`). The project owner explicitly waived the isolated Prisma CLI rehearsal for this release.
 
-FM-02 remains an open draft PR. Do not merge, apply the migration to production, or deploy until the Prisma CLI rehearsal succeeds and final review is complete.
+PR #82 was squash-merged to `main` as commit `527123ba50e050326dd4d4baf3246f7ac640eb48` on December 19, 2026. Vercel production deployment `dpl_H9WPG3CgqqVgPRzi6RD6zDNxrSW4` is READY and serves the `roamph.vercel.app` alias. Post-merge GitHub Actions run `50440878968` completed successfully, including Prisma validation, type-check, lint, unit tests and production build.

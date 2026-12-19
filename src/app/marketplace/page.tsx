@@ -82,7 +82,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     <section className="bg-slate-50 px-5 py-12 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <div className="mb-7 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold tracking-[.18em] text-cyan-700">AVAILABLE VEHICLES</p><h2 className="mt-2 text-2xl font-bold text-slate-950">Marketplace listings</h2></div><p className="text-sm text-slate-500">{publicEnabled ? `${listings.length} vehicle(s) found` : "Public catalog is not enabled"}</p></div>
-        {!publicEnabled ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-7 text-sm leading-7 text-amber-950"><b>Vehicle discovery is being prepared.</b><p className="mt-1">The public catalog is intentionally disabled while ROAM completes its launch-readiness work. Host drafts and preliminary approvals remain private.</p><Link href="/early-access" className="mt-4 inline-flex items-center gap-2 font-semibold text-amber-900 underline">Join renter early access <ArrowRight size={15}/></Link></div>
+        {!publicEnabled ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-7 text-sm leading-7 text-amber-950"><b>Public vehicle discovery is not available yet.</b><p className="mt-1">ROAM Workspace is live for rental businesses. Public vehicle listings will appear here when Host eligibility, listing moderation, privacy, and marketplace operations are ready. Host drafts and preliminary approvals remain private.</p></div>
         : listings.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{listings.map((listing) => <article key={listing.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex h-36 items-center justify-center bg-gradient-to-br from-slate-900 to-slate-700 text-cyan-200"><CarFront size={54}/></div>
           <div className="p-5"><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">{listing.vehicle.type.replaceAll("_"," ")}</span><span className="text-xs text-slate-500">{listing.vehicle.year || "Year not specified"}</span></div>
@@ -92,7 +92,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
             <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-500"><Store size={12}/> Hosted by {listing.hostProfile.displayName}</p>
           </div>
         </article>)}</div>
-        : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><CarFront size={32} className="mx-auto text-slate-400"/><h3 className="mt-3 font-semibold text-slate-900">No published vehicles match your search</h3><p className="mt-1 text-sm text-slate-500">Try another vehicle type or city, or check back as more hosts join.</p><Link href="/early-access" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-cyan-800">Get launch updates <ArrowRight size={15}/></Link></div>}
+        : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><CarFront size={32} className="mx-auto text-slate-400"/><h3 className="mt-3 font-semibold text-slate-900">No published vehicles match your search</h3><p className="mt-1 text-sm text-slate-500">Try another vehicle type or city. More vehicles will appear as eligible Hosts publish listings.</p></div>}
       </div>
     </section>
   </MarketplacePublicShell>;

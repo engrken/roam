@@ -2,7 +2,7 @@
 ## Rental Operations and Asset Management
 **Move More. Manage Smarter.**
 
-ROAM is developing a vehicle rental marketplace and operating platform for renters, independent vehicle Hosts, and private rental businesses. The product is designed for motorcycles, scooters, cars, SUVs, MPVs, vans, pickups, buses, trucks, and more. Marketplace discovery and booking are pre-launch; rental businesses can use ROAM Workspace to organize fleet and rental operations.
+ROAM Workspace is a production vehicle-rental operations platform for independent Hosts and rental businesses. ROAM Marketplace is also deployed, but public vehicle discovery, renter inquiries, and marketplace bookings remain gated until their separate launch requirements are complete. The platform is designed for motorcycles, scooters, cars, SUVs, MPVs, vans, pickups, buses, trucks, and more.
 
 ### Product experience
 - Public marketing website with responsive mobile layouts and a light/dark theme.
@@ -68,7 +68,7 @@ ROAM includes authentication, invitation, booking, subscription and Host review 
 - GPS telemetry is a separate, access-controlled subsystem.
 
 ### Marketplace development
-- Pre-launch Host and Renter interest capture with admin lead review.
+- Public Host registration with admin lead review. New renter waitlist submissions are retired; historical renter-interest records remain available to authorized administrators and are subject to the Privacy Policy.
 - Workspace Host profiles and private vehicle listing drafts, using existing fleet records.
 - Platform-admin preliminary screening with Host-facing feedback, durable in-app notifications, transactional email attempts, retry controls and audit history.
 - Host profiles and review messages are disclosed in the Privacy Policy; updated legal text requires current Terms and Privacy acceptance.
@@ -76,7 +76,7 @@ ROAM includes authentication, invitation, booking, subscription and Host review 
 - Marketplace interest, Host onboarding and Host notification records use additive Prisma migrations. Apply them only through the approved release process after CI and release review.
 
 ### Legal pages
-The Privacy Policy and Terms of Service routes are pre-launch drafts. They must be reviewed and completed with the operator's legal identity, privacy contact, final data flows, retention schedules, commercial terms, and other required details before public launch.
+The Privacy Policy and Terms of Service routes still require completion and legal review of the operator's legal identity, privacy contact, final data flows, retention schedules, commercial terms, and other required details before public marketplace launch.
 
 ### Status
-Early foundation — not production-ready until production database migration, authentication, tenant authorization, operational workflows, email delivery, and security testing have been completed.
+ROAM Workspace is live in production. The public Marketplace experience is deployed, but public vehicle discovery and renter inquiries remain disabled pending Host/listing eligibility, moderation, privacy, legal, abuse-prevention, notification and operational-readiness gates. Production deployment does not by itself mean every marketplace feature is launched.

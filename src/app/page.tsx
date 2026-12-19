@@ -68,7 +68,7 @@ function planBenefits(tier: string) {
 }
 
 const steps = [
-  ["01", "Tell us what you need", "Renters can join early access; vehicle owners and rental businesses can register host interest."],
+  ["01", "Explore the marketplace", "Renters can browse published vehicles when public discovery is enabled; vehicle owners and rental businesses can register Host interest."],
   ["02", "Prepare a Host profile", "Interested providers can prepare their business details and vehicle drafts for preliminary review."],
   ["03", "Launch in clear stages", "Public discovery, booking, and any applicable commercial terms will be introduced only after the marketplace is ready."]
 ];
@@ -117,7 +117,7 @@ export default function Home() {
     ["Can individual owners and rental businesses join?", "Yes. Both independent vehicle owners and established rental operators can register Host interest. Preliminary onboarding is separate from legal or vehicle verification."],
     ["Can I use ROAM Workspace today?", "Yes. Rental businesses can create a workspace to organize fleet records, bookings, customers, maintenance, and other rental operations."],
     ["Is ROAM Workspace free to use?", plans.length ? "Start with a permanent Free workspace and upgrade whenever you need more fleet capacity, branches, team access, or advanced tools: " + configuredPlanSummary + ". Workspace subscriptions are separate from future marketplace fees or commissions." : "Our Workspace plan options are temporarily unavailable. Please check back shortly."],
-    ["When will renters be able to book vehicles?", "We are starting with early-access interest and Host onboarding. Public listings, bookings, payment handling, and marketplace commercial terms will be announced as those parts are ready."],
+    ["When will renters be able to book vehicles?", "ROAM Workspace is live for rental businesses. Public vehicle discovery, renter inquiries, bookings, payment handling, and marketplace commercial terms remain gated until their separate launch requirements are complete."],
     ["Does preliminary Host approval mean a vehicle is verified?", "No. A preliminary review is an early screening step only. It is not a certification of identity, ownership, registration, safety, insurance, or legal authority."]
   ];
 
@@ -147,7 +147,7 @@ export default function Home() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-dot"/> THE VEHICLE RENTAL MARKETPLACE</div>
           <h1>Find your ride.<br/><span>Move your world.</span></h1>
-          <p className="hero-lead">ROAM is bringing renters, independent vehicle owners, and rental businesses together. Discover the idea, join early access, or prepare to become a Host.</p>
+          <p className="hero-lead">ROAM brings renters, independent vehicle owners, and rental businesses together. Explore the marketplace, register as a Host, or start a ROAM Workspace for your rental operation.</p>
           <div className="hero-actions">
             <Link className="btn button button-primary" href="/marketplace">Explore ROAM Marketplace <ArrowRight size={17}/></Link>
             <Link className="text-link" href="/become-a-host">Become a host <span><ArrowRight size={16}/></span></Link>
@@ -182,8 +182,8 @@ export default function Home() {
       <div className="container">
         <div className="home-pathways-heading"><div><div className="eyebrow">ONE PLATFORM · THREE WAYS TO TAKE PART</div><h2 id="home-pathways-title">Wherever you sit in the rental journey, there’s a place for you.</h2></div><p>ROAM is developing the marketplace and the tools that help rental providers manage the work behind every trip.</p></div>
         <div className="home-pathways-grid">
-          <article className="home-pathway-card"><span className="home-pathway-icon"><CarFront size={21}/></span><p>FOR RENTERS</p><h3>Find your next ride.</h3><span>Tell us where you’re based and what kind of vehicle you’re looking for. Join the early-access list.</span><Link href="/early-access">Get renter early access <ArrowRight size={15}/></Link></article>
-          <article className="home-pathway-card home-pathway-featured"><span className="home-pathway-icon"><MapPin size={21}/></span><p>FOR VEHICLE HOSTS</p><h3>Bring your vehicle to ROAM.</h3><span>Independent owners and rental businesses can register their interest and prepare for staged onboarding.</span><Link href="/become-a-host">Become an early Host <ArrowRight size={15}/></Link></article>
+          <article className="home-pathway-card"><span className="home-pathway-icon"><CarFront size={21}/></span><p>FOR RENTERS</p><h3>Find your next ride.</h3><span>Browse the marketplace for published vehicles. Public discovery will appear here when eligible listings are enabled.</span><Link href="/marketplace">Browse vehicles <ArrowRight size={15}/></Link></article>
+          <article className="home-pathway-card home-pathway-featured"><span className="home-pathway-icon"><MapPin size={21}/></span><p>FOR VEHICLE HOSTS</p><h3>Bring your vehicle to ROAM.</h3><span>Independent owners and rental businesses can register their interest and prepare for staged onboarding.</span><Link href="/become-a-host">Register as a Host <ArrowRight size={15}/></Link></article>
           <article className="home-pathway-card"><span className="home-pathway-icon"><BarChart3 size={21}/></span><p>FOR RENTAL OPERATORS</p><h3>Run your operation with clarity.</h3><span>Use a ROAM workspace to organize fleet, bookings, customers, maintenance, and business activity.</span><Link href="/register">Explore ROAM Workspace <ArrowRight size={15}/></Link></article>
         </div>
       </div>
@@ -198,7 +198,7 @@ export default function Home() {
     </section>
 
     <section className="section how-section" id="how-it-works"><div className="container how-grid">
-      <div className="how-heading"><div className="eyebrow">BUILT IN STAGES</div><h2>A more connected rental journey starts with the right foundations.</h2><p>We’re opening interest first, preparing Hosts next, and building toward public vehicle discovery and bookings.</p><Link href="/marketplace" className="text-link">See the marketplace roadmap <ArrowRight size={16}/></Link></div>
+      <div className="how-heading"><div className="eyebrow">BUILT IN STAGES</div><h2>A more connected rental journey starts with the right foundations.</h2><p>ROAM Workspace is live for rental businesses. Public marketplace discovery and bookings are being released separately after the required Host, listing, privacy, and operational checks.</p><Link href="/marketplace" className="text-link">See the marketplace roadmap <ArrowRight size={16}/></Link></div>
       <div className="steps">{steps.map(([n,t,d])=><div className="step" key={n}><span className="step-num">{n}</span><div><h3>{t}</h3><p>{d}</p></div><ArrowRight className="step-arrow" size={18}/></div>)}</div>
     </div></section>
 
@@ -242,8 +242,8 @@ export default function Home() {
 
     <section className="section faq-section" id="faq"><div className="container faq-grid"><div><div className="eyebrow">GOOD TO KNOW</div><h2>Questions before you get moving?</h2><p>Here are a few things to know about the ROAM platform as it takes shape.</p></div><div className="faq-list">{faqs.map(([q,a],i)=><div className={`faq-item ${faqOpen===i?"faq-active":""}`} key={q}><button onClick={()=>setFaqOpen(faqOpen===i?-1:i)} aria-expanded={faqOpen===i}><span>{q}</span><ChevronDown size={18}/></button>{faqOpen===i&&<p>{a}</p>}</div>)}</div></div></section>
 
-    <section className="contact-section" id="contact"><div className="container contact-card"><div className="contact-orbit"/><div className="eyebrow">GET CLOSER TO THE FIRST RELEASE</div><h2>Be part of the next way to rent and share vehicles.</h2><p>Join as a renter or register as a Host. Rental businesses can also start using ROAM Workspace today.</p><div className="home-final-actions"><Link className="btn button button-light" href="/early-access">Join renter early access <ArrowRight size={17}/></Link><Link className="home-final-host-link" href="/become-a-host">I’m interested in hosting <ArrowRight size={15}/></Link></div><span className="contact-note">Marketplace discovery and booking are not live yet.</span></div></section>
+    <section className="contact-section" id="contact"><div className="container contact-card"><div className="contact-orbit"/><div className="eyebrow">EXPLORE ROAM</div><h2>Be part of the next way to rent and share vehicles.</h2><p>Explore the marketplace or register as a Host. Rental businesses can start using ROAM Workspace today.</p><div className="home-final-actions"><Link className="btn button button-light" href="/marketplace">Explore Marketplace <ArrowRight size={17}/></Link><Link className="home-final-host-link" href="/become-a-host">I’m interested in hosting <ArrowRight size={15}/></Link></div><span className="contact-note">Public marketplace discovery and booking are not enabled yet.</span></div></section>
 
-    <footer className="site-footer"><div className="container"><div className="footer-main"><div><Brand/><p>Vehicle Rental Marketplace & Operations Platform</p><span className="footer-tagline">Find your ride. Move your world.</span></div><div className="footer-links"><div><b>EXPLORE</b><Link href="/marketplace">Marketplace</Link><Link href="/early-access">Renter early access</Link><Link href="/become-a-host">Become a Host</Link><a href="#platform">For operators</a><a href="#plans">Workspace plans</a><a href="#faq">FAQs</a></div><div><b>INFORMATION</b><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="#contact">Contact</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ROAM. All rights reserved.</span><span>Built for the people who keep things moving.</span></div></div></footer>
+    <footer className="site-footer"><div className="container"><div className="footer-main"><div><Brand/><p>Vehicle Rental Marketplace & Operations Platform</p><span className="footer-tagline">Find your ride. Move your world.</span></div><div className="footer-links"><div><b>EXPLORE</b><Link href="/marketplace">Marketplace</Link><Link href="/become-a-host">Become a Host</Link><a href="#platform">For operators</a><a href="#plans">Workspace plans</a><a href="#faq">FAQs</a></div><div><b>INFORMATION</b><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="#contact">Contact</a></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} ROAM. All rights reserved.</span><span>Built for the people who keep things moving.</span></div></div></footer>
   </main>;
 }

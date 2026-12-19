@@ -1,3 +1,26 @@
+## MP-02 — Tenant Business Registration Trust Verification
+**Status: implementation prepared on development branch; CI pending**  
+**Branch:** `feat/tenant-business-verification-20261219`  
+**Base:** `main` at `e1df24fceca7560d481d57c9b8a71c0fc5d230fd`  
+**Production deployment:** None. No production schema migration or deployment performed.
+
+### Implemented on this branch
+- Added additive Prisma models and migration for a tenant business profile and private business document register.
+- Workspace creation now accepts a multipart registration submission and requires registration details plus a primary business-registration file before creating the workspace.
+- The private upload path uses the dedicated private Blob store only, rejects unsupported/mismatched file types, caps uploads at 4 MB, re-encodes supported images, rate-limits user/IP uploads, records the no-scan acknowledgement, and cleans up the Blob if the database transaction fails.
+- Added an authenticated Owner/Admin resubmission workflow in Business settings, audited tenant-side private downloads, a platform-admin review API and review console, and audited platform-admin downloads.
+- The primary registration document must be approved before the tenant profile can become `VERIFIED`; rejection sets `NEEDS_INFORMATION`. Public Marketplace business listings and the public merchant directory now fail closed unless the tenant business profile is verified.
+- Added unit tests for business-profile validation, exact upload acknowledgement and fail-closed trust-badge rules; added a public listing eligibility regression test for business Hosts.
+- Updated tenant onboarding, Terms and Privacy Policy copy to explain the new evidence workflow and limitations.
+
+### Verification still required
+- Run Prisma validation/generation, TypeScript, lint, unit tests and production build on the exact branch head through CI.
+- Review the additive migration and verify it against an isolated Neon rehearsal before any production migration. No production database changes are authorized by this branch.
+- Run synthetic private upload/download/cleanup tests and unauthenticated, unauthorized, cross-tenant and non-admin access tests. No real business documents were used.
+- Complete the actual PIA/lawful-basis/retention/deletion/vendor review and fill the production operator/privacy/support placeholders before collecting genuine registration documents.
+- Confirm document validity through appropriate official channels; an approved ROAM badge is a platform evidence review only, not government certification or Trustmark.
+- Existing tenants are not automatically verified. They remain unverified until they submit evidence through the authenticated workflow.
+
 # ROAM PH Development Log
 
 ## FM-02 — Entitlement Enforcement and Subscription-State Integrity

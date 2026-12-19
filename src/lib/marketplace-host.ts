@@ -130,11 +130,9 @@ export function marketplaceHostVerificationIssues(input: {
   }
   const required = input.providerType === "INDIVIDUAL"
     ? ["INDIVIDUAL_GOVERNMENT_ID", "BIR_CERTIFICATE"]
-    : ["BUSINESS_REGISTRATION", "BIR_CERTIFICATE"];
+    : ["BUSINESS_REGISTRATION", "BIR_CERTIFICATE", "AUTHORIZED_REPRESENTATIVE_AUTHORITY", "INDIVIDUAL_GOVERNMENT_ID"];
   issues.push(...missingEvidence(required, input.documents, now));
-  if (input.providerType === "INDIVIDUAL" && !input.identityDocumentConsentAt) {
-    issues.push("IDENTITY_DOCUMENT_CONSENT_REQUIRED");
-  }
+  if (!input.identityDocumentConsentAt) issues.push("IDENTITY_DOCUMENT_CONSENT_REQUIRED");
   return issues;
 }
 

@@ -55,7 +55,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
           <p className="text-xs font-bold tracking-[.2em] text-cyan-300">ROAM MARKETPLACE TRANSPARENCY</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Online merchant directory</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300">
-            This directory is intended to show the public merchant information for Hosts whose required registration evidence has passed ROAM's current review checks.
+            This directory is intended to show the public merchant information for Hosts whose required registration evidence has passed ROAM&apos;s current review checks.
           </p>
         </div>
       </section>
@@ -68,7 +68,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
             </div>
           ) : merchants.length ? (
             <div className="space-y-4">
-              <p className="text-sm text-slate-600">{merchants.length} merchant record(s) currently meet the platform's evidence and account-status checks.</p>
+              <p className="text-sm text-slate-600">{merchants.length} merchant record(s) currently meet the platform&apos;s evidence and account-status checks.</p>
               {merchants.map(merchant => (
                 <article key={merchant.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -91,7 +91,7 @@ export default async function MarketplaceMerchantDirectoryPage() {
                     </div>
                   </dl>
                   <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
-                    ROAM's review reflects the documents and information submitted through this platform. It is not a government certification, legal opinion, LTO validation, insurance confirmation, or guarantee of rental performance.
+                    ROAM&apos;s review reflects the documents and information submitted through this platform. It is not a government certification, legal opinion, LTO validation, insurance confirmation, or guarantee of rental performance.
                   </p>
                 </article>
               ))}

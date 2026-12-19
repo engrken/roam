@@ -140,3 +140,16 @@ The application uses Vercel Blob for private evidence storage and authenticated 
 - 19 December 2026 report on a DTI pause in new applications (secondary reporting; verify against an official DTI advisory) — https://context.ph/2026/12/19/dti-suspends-new-e-commerce-trustmark-applications-extends-existing-registrations/
 - DTI–NPC Joint Administrative Order No. 24-03, IRR of the Internet Transactions Act — https://ecommerce.dti.gov.ph/wp-content/uploads/2024/06/Joint-Administrative-Order-No.-24-03-1.pdf
 - NPC Circular No. 2023-06, Guidelines on Administrative Fines and Security Measures, as applicable — https://privacy.gov.ph/
+
+
+## MP-02 tenant business registration and evidence-retention update — 19 December 2026
+
+A development branch now adds tenant-level business registration fields, private document submission and replacement, Owner/Admin private downloads, a platform-admin review queue, and a public business-registration trust status. A business Host listing requires both a VERIFIED tenant profile and an approved primary BUSINESS_REGISTRATION document. The status represents a ROAM evidence review, not government certification.
+
+The same branch adds per-document retention metadata (`retentionDueAt`, `legalHoldAt`, `retentionNotes`, `deletedAt`, `deletedByUserId`) and a daily CRON process. The default deadline is null; therefore no file is deleted unless an accountable administrator enters a future date supported by an approved retention schedule. Legal hold blocks deletion. The job claims a due document, marks it DELETING, removes the private Blob object, clears the file pathname and records a deletion audit event. Failed operations remain in DELETING for retry and the private download route denies access while deletion is in progress.
+
+**Scope limitation:** this engineering control only deletes the private object for a `TenantBusinessDocument`. It does not delete the tenant business-profile fields, Host/vehicle evidence in other tables, redress cases, inquiries, notifications, audit logs, application database backups, provider snapshots, email/push logs, or copies held by subprocessors/independent controllers. These classes need their own record-specific retention schedules, data-subject request handling and deletion procedures. Do not describe the current job as complete erasure.
+
+**Vendor inventory:** a new working processor/subprocessor register records the observed Vercel platform/Blob connection and Neon Postgres region and identifies SMTP, browser-push and domain/email-routing vendors as unverified. Public provider DPA materials are not proof that an applicable agreement has been executed by the ROAM legal operator. The vendor register, role assessment, subprocessor list, international-transfer analysis, backup/deletion commitments and contractual approvals remain open.
+
+**Release state:** branch-only implementation, not merged or deployed. Prisma migration and end-to-end deletion tests still require CI/isolated validation. No retention periods have been assigned. No Production migration or real document collection is approved by this update.

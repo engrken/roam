@@ -185,9 +185,15 @@ Continue enforcing:
 - Keep the public marketplace flags disabled until the relevant launch gates are approved.
 - Monitor Neon usage and Vercel Hobby constraints; upgrade hosting before commercial operation requiring it.
 
-## Immediate milestone: FM-01
+## FM-01 status — completed and released December 19, 2026
 
-Complete Free signup, fixed Free capacity, branch access, vehicle concurrency, account/pricing/admin UI, retired trial lifecycle, migration guard, and regression checks. Do not include marketplace publication, transactional booking, or payment gateway activation in this milestone.
+The permanent Free workspace foundation is present on `main` and deployed to production in commit `d6f58a277af4417b20c00e3aaa72534cc7a68cca`. GitHub CI passed, Vercel reported the production deployment `READY`, and the production Neon migration `20261218000000_permanent_freemium` is recorded as successfully applied. This confirms release and migration status; it is not a substitute for authenticated end-to-end validation of every signup and account workflow.
+
+The live Plan catalog is authoritative. The production values observed during the December 19 audit are Free (1 vehicle / 1 branch / 1 member), Starter (3 / 1 / 2 at ₱99/month), Pro (20 / 3 / 5 at ₱499/month), Business (50 / 5 / 10 at ₱999/month), and custom Enterprise. Do not overwrite these administrator-managed paid-plan values with repository fallbacks.
+
+## Immediate milestone: FM-02 — Entitlement Enforcement and Subscription-State Integrity
+
+Make all premium feature gates and capacity checks depend on an effective, verified entitlement rather than the subscription tier label alone. Preserve the two explicitly grandfathered legacy Enterprise records without granting paid access to newly assigned `manual_review`, first-time `payment_pending`, canceled, or expired subscriptions. Preserve an already-verified paid period while a renewal payment is pending, but only for its previously verified unexpired period. Apply centralized effective limits to vehicles, branches, workspace members, and invitation acceptance; make member/invitation capacity checks concurrency-safe. Add regression tests and an additive migration marker for the two audited legacy exceptions. Do not include marketplace publication, transactional marketplace booking, a payment gateway, or automatic billing in FM-02.
 
 ### Legacy Enterprise disposition for FM-01
 

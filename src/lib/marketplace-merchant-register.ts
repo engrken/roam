@@ -138,6 +138,7 @@ export function summarizeMarketplaceMerchantWorkspace(
 
 export function marketplaceMerchantRegisterCsvCell(value: unknown) {
   const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[=+@\-\t\r]/.test(raw) ? "'" + raw : raw;
+  const first = raw[0];
+  const safe = first && ["=", "+", "-", "@", "\t", "\r"].includes(first) ? "'" + raw : raw;
   return '"' + safe.replace(/"/g, '""') + '"';
 }

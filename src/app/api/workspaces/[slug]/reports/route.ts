@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Workspace access denied." }, { status: 403 });
   if (!canManageFleet(access.role)) return NextResponse.json({ error: "You do not have permission to view operational and financial reports." }, { status: 403 });
-  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Operational reports are available on the Pro plan and above. Upgrade your workspace to continue." }, { status: 403 });
+  if (!await hasWorkspaceTier(access.tenant.id, "PRO")) return NextResponse.json({ error: "Operational reports are available on the Pro plan and above after payment verification. Upgrade your workspace to continue.", code: "FEATURE_NOT_AVAILABLE", feature: "OPERATIONAL_REPORTS", minimumTier: "PRO" }, { status: 403 });
   const now = new Date();
   const timeZone = access.tenant.timezone || "Asia/Manila";
   const defaultTo = localDateKey(now, timeZone);

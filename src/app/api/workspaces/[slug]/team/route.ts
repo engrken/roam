@@ -189,7 +189,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({
         error: `Your ${result.planName} plan allows ${result.maximum} workspace members, including pending invitations. Upgrade your plan to add another member.`,
         code: "MEMBER_LIMIT_REACHED",
-      }, { status: 403 });
+      }, { status: 409 });
     }
 
     if (result.invited) {

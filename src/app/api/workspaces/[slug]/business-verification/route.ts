@@ -68,6 +68,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       })),
     } : null,
     canManage,
+    businessVerificationEnabled: process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED === "true",
   });
 }
 
@@ -79,6 +80,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (writeBlock) return writeBlock;
   if (!canManageWorkspaceSettings(access.role)) {
     return NextResponse.json({ error: "Only workspace Owners and Admins can submit business verification documents." }, { status: 403 });
+  }
+  if (process.env.ROAM_MARKETPLACE_HOST_ONBOARDING_ENABLED !== "true") {
+    return NextResponse.json({ error: "Business-registration intake is temporarily paused. Existing submissions remain available for review, but new evidence cannot be submitted until intake reopens." }, { status: 503 });
   }
 
   const form = await request.formData().catch(() => null);

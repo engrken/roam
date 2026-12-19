@@ -22,6 +22,7 @@ The API independently requires the current acknowledgement version and records t
 - Store evidence only in the dedicated private Vercel Blob store. Do not fall back to the legacy application's Blob token or create public file URLs.
 - Serve documents only through tenant- and role-authorized download routes with attachment disposition, X-Content-Type-Options: nosniff, private no-store caching and a restrictive Content-Security-Policy.
 - Retain per-user/IP rate limits, tenant ownership checks, audit events and cleanup of a stored file if its database record transaction fails.
+- Record successful private evidence access by authenticated workspace Owners/Admins and platform administrators before returning the file stream. Audit metadata includes actor, tenant, document type, access channel and workspace role where applicable; it excludes the private pathname, Blob URL and file contents. If the access audit cannot be saved, do not serve the file.
 
 ## User-facing warning
 

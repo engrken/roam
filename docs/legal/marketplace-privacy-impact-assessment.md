@@ -34,7 +34,7 @@ ROAM should not collect full IDs or additional personal information where a less
 6. Only approved listing images may be served publicly. Every public listing, image and inquiry request checks current Host, listing, vehicle, workspace, document expiry and image eligibility.
 7. A scheduled job daily identifies published listings that no longer meet eligibility, clears their publication state and sends a Host notification. The live page/API guards apply immediately even before the scheduled job runs.
 
-**Unverified deployment dependency:** The existing ROAM production Blob token/store must be confirmed to target a private-access store. A successful private upload/download smoke test and negative unauthorized-access test have not yet been completed. A separate private Blob store was provisioned but is not connected to the ROAM project; do not assume it is being used.
+**Unverified deployment dependency:** A dedicated private Blob store named `roam-marketplace-private-evidence` (store ID `store_arVyaZuxalcxdfpF`, region `sin1`) has been provisioned but is not connected to the ROAM project. The current branch requires the dedicated `ROAM_MARKETPLACE_PRIVATE_BLOB_STORE_ID` variable and passes its store ID explicitly to all private `put`, `get` and cleanup `del` operations; it does not fall back to the legacy `BLOB_READ_WRITE_TOKEN`. Connect that store to the ROAM project for Production only, using the custom environment-variable prefix `ROAM_MARKETPLACE_PRIVATE` and OIDC credentials, then confirm that `ROAM_MARKETPLACE_PRIVATE_BLOB_STORE_ID` exists in Production. No private upload/download smoke test or negative unauthorized-access test has been completed yet. Do not collect real evidence until those tests pass.
 
 ## 4. Lawful basis and transparency
 

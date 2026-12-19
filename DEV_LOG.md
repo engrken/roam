@@ -179,3 +179,19 @@ The Prisma CLI rehearsal gap remains unchanged. No safe current FM-02 runner end
 **Next CLI prerequisite:** Configure repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` with the direct, non-pooled connection URL for the already-existing isolated branch `pr81-prisma-cli-runner-20261219` (the expected host is pinned and validated by the workflow). Do not use a production URL and do not commit credentials. Once configured, rerun the failed workflow from GitHub Actions. The workflow stops before migration if the connection host differs or the pending migration set is not exactly FM-01 and FM-02.
 
 No production migration, merge, or deployment has been performed.
+
+
+### Final senior API concurrency pass — December 19, 2026
+
+A final route audit found a downgrade race in Team role changes and removals: those requests checked Business access before opening their write transaction. This is now closed. Team role changes, invitation revocation, and member removal take the tenant's `subscription-payment` advisory lock and re-resolve effective Business entitlement inside the transaction immediately before writing. Team creation and invitation acceptance already used the same lock ordering.
+
+Machine-readable status behavior is now consistent:
+- `VEHICLE_LIMIT_REACHED`, `BRANCH_LIMIT_REACHED`, and `MEMBER_LIMIT_REACHED` return HTTP 409 (capacity conflict).
+- `FEATURE_NOT_AVAILABLE` returns HTTP 403 with `feature` and `minimumTier`.
+- Duplicate member/invitation states remain HTTP 409 with their existing error messages.
+
+**Latest final code head:** `db962103ab76da61cd1a53cf50b7f9e5bb2dafcc`. GitHub Actions run `50438046010` passed on this exact head. Passed steps: dependency installation, Prisma validation/client generation, TypeScript type-check, ESLint, unit tests, and production build.
+
+**Current CLI rehearsal blocker:** The new isolated CLI workflow is structurally ready and has been run once. It stopped at the direct-endpoint safety check because repository Actions secret `ROAM_FM01_REHEARSAL_DATABASE_URL` is missing. No checkout, Prisma CLI command, SQL, or migration ran during that attempt. The existing runner branch `pr81-prisma-cli-runner-20261219` is suitable; its schema matches the expected pre-FM-01 production baseline except for Tenant.status default, and FM-01 and FM-02 are the only expected pending migrations. Configure the secret with that branch's direct non-pooled URL, then rerun workflow `50437502365`. Do not use production credentials.
+
+Production database and Vercel deployment remain unchanged. PR #82 remains open and draft; no merge or release has been authorized.

@@ -129,7 +129,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: "Private Marketplace evidence storage is not connected. Uploads are disabled until the dedicated private Blob store is connected." }, { status: 503 });
   }
 
-  let storedBytes = bytes;
+  let storedBytes: Buffer = bytes;
   let storedContentType = file.type;
   let storedFileName = safeFileName(file.name);
   let sanitizedImage: { width: number; height: number } | null = null;

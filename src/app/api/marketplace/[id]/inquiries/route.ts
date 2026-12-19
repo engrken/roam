@@ -56,7 +56,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           },
           verificationDocuments: { select: { documentType: true, status: true, expiresAt: true } },
           media: { where: { status: "APPROVED" }, select: { id: true } },
-          tenant: { select: { status: true, slug: true } },
+          tenant: { select: { status: true, slug: true, businessProfile: { select: { status: true } } } },
           vehicle: { select: { id: true, status: true, dailyRate: true, selfDriveEnabled: true, withDriverEnabled: true, withDriverDailyRate: true,
             hourlyRate: true, weeklyRate: true, monthlyRate: true, withDriverHourlyRate: true, withDriverWeeklyRate: true, withDriverMonthlyRate: true,
             deliveryAvailable: true, deliveryFee: true, securityDeposit: true, includedKmPerDay: true, excessMileageRate: true, overtimeGraceMinutes: true,
@@ -67,6 +67,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         publicEnabled: true, isPublished: listing.isPublished, listingStatus: listing.status,
         hostStatus: listing.hostProfile.status, vehicleStatus: listing.vehicle.status,
         tenantStatus: listing.tenant.status,
+        tenantBusinessVerificationStatus: listing.tenant.businessProfile?.status || "NOT_SUBMITTED",
         host: {
           providerType: listing.hostProfile.providerType,
           legalName: listing.hostProfile.legalName,

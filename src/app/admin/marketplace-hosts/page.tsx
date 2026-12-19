@@ -7,9 +7,12 @@ import { ArrowLeft, CarFront, RefreshCw, Search, Store, ClipboardCheck, Building
 type ReviewStatus = "IN_REVIEW" | "NEEDS_INFORMATION" | "PREQUALIFIED" | "DECLINED" | "SUSPENDED";
 type HostStatus = "DRAFT" | "SUBMITTED" | ReviewStatus;
 type ListingStatus = "DRAFT" | "SUBMITTED" | ReviewStatus;
+type EvidenceDocument = { id: string; documentType: string; fileName: string; contentType: string; size: number; issuedAt: string | null; expiresAt: string | null; status: "PENDING" | "APPROVED" | "REJECTED" | "SUPERSEDED"; reviewNotes: string | null; reviewedAt: string | null; createdAt: string };
+type EvidenceMedia = { id: string; fileName: string; contentType: string; size: number; altText: string | null; displayOrder: number; status: "PENDING" | "APPROVED" | "REJECTED" | "SUPERSEDED"; reviewNotes: string | null; reviewedAt: string | null; createdAt: string };
 type Listing = {
   id: string; headline: string; description: string | null; status: ListingStatus; isPublished: boolean;
   submittedAt: string | null; reviewedAt: string | null; internalNotes: string | null; hostMessage: string | null;
+  verificationDocuments: EvidenceDocument[]; media: EvidenceMedia[];
   vehicle: { id: string; type: string; make: string; model: string; year: number | null; dailyRate: number; status: string; branchName: string };
 };
 type HostNotification = { id: string; targetType: string; targetId: string; status: string; title: string; message: string; emailStatus: "PENDING" | "SENDING" | "SENT" | "FAILED"; emailError: string | null; emailSentAt: string | null; createdAt: string };
@@ -17,6 +20,8 @@ type ListingDraft = { status: ReviewStatus; hostMessage: string };
 type Profile = {
   id: string; tenantId: string; providerType: string; displayName: string; description: string | null;
   email: string; phone: string | null; city: string; province: string | null; status: HostStatus;
+  legalName: string | null; registeredAddress: string | null; registrationType: string | null; registrationNumber: string | null;
+  identityDocumentConsentAt: string | null; verificationDocuments: EvidenceDocument[];
   submittedAt: string | null; reviewedAt: string | null; internalNotes: string | null; hostMessage: string | null;
   createdAt: string;
   tenant: { id: string; name: string; slug: string; email: string; phone: string | null; owner: { name: string | null; email: string } | null };
@@ -78,6 +83,7 @@ export default function MarketplaceHostsAdminPage() {
     submitted: profiles.filter((profile) => ["SUBMITTED", "IN_REVIEW"].includes(profile.status)).length,
     prequalified: profiles.filter((profile) => profile.status === "PREQUALIFIED").length,
     listings: profiles.reduce((sum, profile) => sum + profile.listings.length, 0),
+    pendingEvidence: profiles.reduce((sum, profile) => sum + profile.verificationDocuments.filter((document) => document.status === "PENDING").length + profile.listings.reduce((inner, listing) => inner + listing.verificationDocuments.filter((document) => document.status === "PENDING").length + listing.media.filter((media) => media.status === "PENDING").length, 0), 0),
   }), [profiles]);
 
   async function saveReview(profile: Profile) {
@@ -140,6 +146,25 @@ export default function MarketplaceHostsAdminPage() {
     } finally { setSaving(""); }
   }
 
+  async function reviewEvidence(target: "DOCUMENT" | "MEDIA", id: string, status: "APPROVED" | "REJECTED") {
+    const reviewNotes = status === "REJECTED" ? window.prompt("Explain what is missing or incorrect so the Host can fix it.")?.trim() || "" : "";
+    if (status === "REJECTED" && !reviewNotes) return;
+    const key = target + ":" + id;
+    setSaving(key); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/marketplace-hosts", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: target === "DOCUMENT" ? "REVIEW_DOCUMENT" : "REVIEW_MEDIA", id, status, reviewNotes }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to update evidence review.");
+      setNotice(data.notification?.emailStatus === "SENT" ? "Evidence review saved and Host notified." : "Evidence review saved. Host email delivery may need attention.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to update evidence review.");
+    } finally { setSaving(""); }
+  }
+
   async function retryNotification(notification: HostNotification) {
     setSaving(notification.id); setError(""); setNotice("");
     try {
@@ -188,10 +213,11 @@ export default function MarketplaceHostsAdminPage() {
       {error && <p role="alert" className="mt-5 rounded-xl bg-red-950/60 p-3 text-sm text-red-200">{error}</p>}
       {notice && <p role="status" className="mt-5 rounded-xl bg-emerald-950/60 p-3 text-sm text-emerald-200">{notice}</p>}
 
-      <section className="mt-7 grid gap-3 sm:grid-cols-3">
+      <section className="mt-7 grid gap-3 sm:grid-cols-4">
         <article className="rounded-2xl border border-white/10 bg-slate-900 p-5"><div className="flex items-center justify-between text-sm text-slate-400"><span>Submitted / in review</span><ClipboardCheck size={18}/></div><p className="mt-3 text-3xl font-bold">{totals.submitted}</p></article>
         <article className="rounded-2xl border border-white/10 bg-slate-900 p-5"><div className="flex items-center justify-between text-sm text-slate-400"><span>Prequalified</span><Store size={18}/></div><p className="mt-3 text-3xl font-bold">{totals.prequalified}</p></article>
         <article className="rounded-2xl border border-white/10 bg-slate-900 p-5"><div className="flex items-center justify-between text-sm text-slate-400"><span>Vehicle drafts</span><CarFront size={18}/></div><p className="mt-3 text-3xl font-bold">{totals.listings}</p></article>
+        <article className="rounded-2xl border border-white/10 bg-slate-900 p-5"><div className="flex items-center justify-between text-sm text-slate-400"><span>Evidence pending</span><ClipboardCheck size={18}/></div><p className="mt-3 text-3xl font-bold">{totals.pendingEvidence}</p></article>
       </section>
 
       <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-slate-900">
@@ -214,8 +240,23 @@ export default function MarketplaceHostsAdminPage() {
                   <p className="mt-1 text-xs text-slate-400">{[profile.city, profile.province].filter(Boolean).join(", ")} · Submitted {dateLabel(profile.submittedAt)}</p>
                   <p className="mt-2 flex items-center gap-2 text-xs text-slate-500"><Building2 size={13}/><Link href={`/admin/tenants/${profile.tenant.id}`} className="text-cyan-300 hover:underline">{profile.tenant.name}</Link> · Workspace owner: {profile.tenant.owner?.email || "Not available"}</p>
                   {profile.description && <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-400">{profile.description}</p>}
+                  <div className="mt-3 rounded-lg border border-white/10 bg-slate-950/60 p-3 text-xs leading-5 text-slate-300">
+                    <p><b>Legal name:</b> {profile.legalName || "Missing"} · <b>Registration:</b> {profile.registrationType || "Missing"} {profile.registrationNumber || ""}</p>
+                    <p className="mt-1"><b>Registered address:</b> {profile.registeredAddress || "Missing"}</p>
+                    <p className="mt-1"><b>Government-ID consent:</b> {profile.identityDocumentConsentAt ? "Recorded" : "Not recorded"}</p>
+                  </div>
                   {profile.hostMessage && <p className="mt-3 rounded-lg bg-sky-950/40 p-3 text-xs text-sky-100">Last message to Host: {profile.hostMessage}</p>}
                 </div>
+              </div>
+
+              <div className="mt-5 rounded-xl border border-white/10 bg-slate-950/60 p-4">
+                <h3 className="text-sm font-semibold">Host verification documents</h3>
+                {profile.verificationDocuments.length ? <div className="mt-3 grid gap-2">{profile.verificationDocuments.map((document) => <div key={document.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-slate-900 p-3">
+                  <div className="min-w-0"><p className="text-xs font-semibold">{document.documentType.replaceAll("_", " ")}</p><p className="mt-1 text-[11px] text-slate-400">{document.fileName} · {Math.ceil(document.size / 1024)} KB · {document.expiresAt ? "Expires " + dateLabel(document.expiresAt) : "No expiry recorded"}</p><p className="mt-1 text-[11px] text-slate-400">{document.status}{document.reviewNotes ? " · " + document.reviewNotes : ""}</p></div>
+                  <div className="flex flex-wrap gap-2"><a className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold" href={`/api/admin/marketplace-hosts/documents/${encodeURIComponent(document.id)}`}>Download private file</a>
+                    {document.status === "PENDING" && <><button onClick={() => void reviewEvidence("DOCUMENT", document.id, "APPROVED")} disabled={saving === "DOCUMENT:" + document.id} className="rounded-lg bg-emerald-400 px-3 py-2 text-[10px] font-bold text-slate-950">Approve</button><button onClick={() => void reviewEvidence("DOCUMENT", document.id, "REJECTED")} disabled={saving === "DOCUMENT:" + document.id} className="rounded-lg border border-rose-300/30 px-3 py-2 text-[10px] font-bold text-rose-200">Reject</button></>}
+                  </div>
+                </div>)}</div> : <p className="mt-3 text-xs text-slate-500">No Host verification files submitted.</p>}
               </div>
 
               <div className="mt-5 grid gap-3 rounded-xl border border-white/10 bg-slate-950/60 p-4 lg:grid-cols-[180px_1fr_1fr_auto]">
@@ -239,6 +280,24 @@ export default function MarketplaceHostsAdminPage() {
                   {profile.listings.map((listing) => <div key={listing.id} className="rounded-xl border border-white/10 bg-slate-950/50 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-medium">{listing.vehicle.make} {listing.vehicle.model} {listing.vehicle.year || ""}</p><p className="mt-1 text-xs text-slate-400">{listing.vehicle.type.replaceAll("_", " ")} · {listing.vehicle.branchName} · {money(listing.vehicle.dailyRate)}/day</p></div><div className="flex flex-wrap gap-2"><span className="rounded-full bg-white/5 px-2.5 py-1 text-[10px] text-slate-300">{listing.status.replaceAll("_", " ")}</span>{listing.isPublished && <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[10px] text-emerald-200">PUBLIC</span>}</div></div>
                     <p className="mt-3 text-sm font-semibold">{listing.headline}</p>{listing.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-400">{listing.description}</p>}
+                    <div className="mt-3 grid gap-2">
+                      <div className="rounded-lg border border-white/5 bg-slate-900 p-3">
+                        <p className="text-xs font-semibold">Vehicle verification documents</p>
+                        {listing.verificationDocuments.map((document) => <div key={document.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+                          <span>{document.documentType.replaceAll("_", " ")} · {document.fileName} · {document.status}{document.expiresAt ? " · expires " + dateLabel(document.expiresAt) : ""}{document.reviewNotes ? " · " + document.reviewNotes : ""}</span>
+                          <span className="flex gap-2"><a className="underline" href={`/api/admin/marketplace-hosts/documents/${encodeURIComponent(document.id)}`}>Download</a>{document.status === "PENDING" && <><button onClick={() => void reviewEvidence("DOCUMENT", document.id, "APPROVED")} className="text-emerald-300 underline">Approve</button><button onClick={() => void reviewEvidence("DOCUMENT", document.id, "REJECTED")} className="text-rose-300 underline">Reject</button></>}</span>
+                        </div>)}
+                      </div>
+                      <div className="rounded-lg border border-white/5 bg-slate-900 p-3">
+                        <p className="text-xs font-semibold">Listing images</p>
+                        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">{listing.media.map((media) => <div key={media.id} className="rounded-lg bg-slate-950 p-2">
+                          <img src={`/api/admin/marketplace-hosts/media/${encodeURIComponent(media.id)}`} alt={media.altText || listing.headline} className="h-24 w-full rounded object-cover"/>
+                          <p className="mt-1 text-[10px] text-slate-300">{media.fileName} · {media.status}</p>{media.reviewNotes && <p className="text-[10px] text-rose-300">{media.reviewNotes}</p>}
+                          {media.status === "PENDING" && <div className="mt-1 flex gap-2"><button onClick={() => void reviewEvidence("MEDIA", media.id, "APPROVED")} className="text-[10px] text-emerald-300 underline">Approve</button><button onClick={() => void reviewEvidence("MEDIA", media.id, "REJECTED")} className="text-[10px] text-rose-300 underline">Reject</button></div>}
+                        </div>)}</div>
+                        {listing.media.length === 0 && <p className="mt-2 text-[11px] text-slate-500">No listing photos submitted.</p>}
+                      </div>
+                    </div>
                     <div className="mt-4 grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-[190px_1fr]">
                       <label className="text-xs text-slate-400">Review status<select disabled={saving === listing.id} value={listingDrafts[listing.id]?.status || "IN_REVIEW"} onChange={(event) => updateListingDraft(listing.id, "status", event.target.value)} aria-label={`Review status for ${listing.headline}`} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white">{reviewStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select></label>
                       <label className="text-xs text-slate-400">Message to Host<textarea value={listingDrafts[listing.id]?.hostMessage || ""} onChange={(event) => updateListingDraft(listing.id, "hostMessage", event.target.value)} rows={2} maxLength={1500} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white" placeholder="Explain the decision or information needed"/></label>

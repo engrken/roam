@@ -136,12 +136,13 @@ test("business Host listings require approved tenant business registration verif
   const eligibleBusiness = {
     publicEnabled: true, isPublished: true, listingStatus: "PREQUALIFIED",
     hostStatus: "PREQUALIFIED", vehicleStatus: "AVAILABLE", tenantStatus: "ACTIVE",
-    tenantBusinessVerificationStatus: "VERIFIED",
+    tenantBusinessProfile: { status: "VERIFIED", documents: [approved("BUSINESS_REGISTRATION")] },
     host: businessHost, listingDocuments: verifiedListingDocuments, approvedMediaCount: 1, now,
   };
   assert.equal(isMarketplaceListingPublic(eligibleBusiness), true);
-  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessVerificationStatus: "PENDING" }), false);
-  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessVerificationStatus: null }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: { status: "PENDING", documents: [approved("BUSINESS_REGISTRATION")] } }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: { status: "VERIFIED", documents: [ { documentType: "BUSINESS_REGISTRATION", status: "PENDING" } ] } }), false);
+  assert.equal(isMarketplaceListingPublic({ ...eligibleBusiness, tenantBusinessProfile: null }), false);
 });
 
 test("Host verification requires identity consent and approved current Host evidence", () => {
